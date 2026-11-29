@@ -10,7 +10,14 @@ require('dotenv').config();
 const app = express();
 const port = process.env.PORT || 3000;
 
-const ALLOWED_EMAIL = 'reveille.bubbletea@gmail.com';
+const ALLOWED_EMAILS = [
+    'reveille.bubbletea@gmail.com',
+    'aidentamu95@tamu.edu',
+    'bwhitfield817@tamu.edu',
+    'elijahhoang3@tamu.edu',
+    'nishyanth.g@tamu.edu',
+    'plazmapug87@tamu.edu'
+];
 
 // Make Express aware that Render sits behind a reverse proxy.
 app.set('trust proxy', 1);
@@ -54,7 +61,7 @@ passport.use(new GoogleStrategy(
         const emailVerified = profile._json.email_verified === true;
 
         // Only allow the approved, verified Google account.
-        if (!email || !emailVerified || email !== ALLOWED_EMAIL) {
+        if (!email || !emailVerified || !ALLOWED_EMAILS.includes(email)) {
             return done(null, false);
         }
 
