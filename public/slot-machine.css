@@ -23,8 +23,8 @@
     justify-content: center;
     gap: 10px;
     border: 2px dashed var(--primary);
-    border-radius: 16px;
-    background: #fff4dc;
+    border-radius: 6px;
+    background: #e3f2ff;
     color: var(--primary-dark);
     font-size: 16px;
     font-weight: 800;
@@ -52,7 +52,7 @@
     gap: 2px;
     padding: 10px 14px;
     border: 2px dashed #1d6b3a;
-    border-radius: 16px;
+    border-radius: 6px;
     background: #e6f4ea;
     color: #174f2c;
 }
@@ -69,7 +69,7 @@
 .slot-note {
     margin: 0;
     padding: 10px 14px;
-    border-radius: 16px;
+    border-radius: 6px;
     background: var(--milk-tea);
     color: var(--text);
     font-size: 14px;
@@ -83,13 +83,13 @@
     width: min(560px, calc(100vw - 32px));
     padding: 0;
     border: none;
-    border-radius: 28px;
+    border-radius: 8px;
     background: var(--surface);
     color: var(--text);
 }
 
 .slot-dialog::backdrop {
-    background: rgb(46 26 18 / 70%);
+    background: rgb(11 23 38 / 70%);
 }
 
 .slot-body {
@@ -115,7 +115,7 @@
 
 .slot-machine {
     padding: 18px;
-    border-radius: 24px;
+    border-radius: 8px;
     background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%);
     box-shadow: inset 0 -6px 0 rgb(0 0 0 / 20%);
 }
@@ -139,8 +139,8 @@
     --symbol-size: 112px;
     height: var(--symbol-size);
     overflow: hidden;
-    border-radius: 16px;
-    background: #fffdf8;
+    border-radius: 6px;
+    background: #ffffff;
     box-shadow: inset 0 8px 12px rgb(0 0 0 / 18%), inset 0 -8px 12px rgb(0 0 0 / 18%);
 }
 
@@ -196,3 +196,8 @@
         font-size: 48px;
     }
 }
+
+/* Theme */
+.slot-marquee { color: #9ff3ff; }
+.slot-open-button { border-color: #e0202f; }
+.slot-open-button:disabled { border-color: var(--border); }

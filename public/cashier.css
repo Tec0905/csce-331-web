@@ -1,15 +1,15 @@
 :root {
-    --primary: #a32a1c;
-    --primary-dark: #7f1f14;
-    --espresso: #2e1a12;
-    --espresso-soft: #46291d;
-    --cream: #fbf4e8;
-    --counter: #ece3d3;
-    --tile: #fffdf8;
-    --border: #d9ccb4;
-    --muted: #6a5548;
-    --honey: #f4b942;
-    --honey-dark: #d99a1f;
+    --primary: #0f6bd1;
+    --primary-dark: #0a4fa0;
+    --espresso: #0b1726;
+    --espresso-soft: #16314f;
+    --cream: #f1f7fe;
+    --counter: #e3edf8;
+    --tile: #ffffff;
+    --border: #b8cfe8;
+    --muted: #44566b;
+    --honey: #1e90ff;
+    --honey-dark: #1e90ff;
     --header-height: 56px;
     --heading-font: "Fredoka", "Trebuchet MS", Arial, sans-serif;
     --body-font: "Nunito", Arial, Helvetica, sans-serif;
@@ -110,7 +110,7 @@ header {
     min-height: 48px;
     padding: 0 20px;
     border: 2px solid var(--border);
-    border-radius: 10px;
+    border-radius: 4px;
     background: var(--tile);
     font-weight: 800;
     font-size: 15px;
@@ -149,7 +149,7 @@ header {
     min-height: 48px;
     padding: 0 24px;
     border: none;
-    border-radius: 10px;
+    border-radius: 4px;
     background: var(--primary);
     color: white;
     font-weight: 800;
@@ -162,7 +162,7 @@ header {
     justify-content: space-between;
     padding: 9px 10px 8px 14px;
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: 4px;
     background: var(--tile);
     text-align: left;
     overflow: hidden;
@@ -245,7 +245,7 @@ header {
     min-width: 56px;
     padding: 4px 12px;
     border: 2px solid var(--border);
-    border-radius: 10px;
+    border-radius: 4px;
     background: var(--tile);
     font-weight: 800;
     font-size: 14px;
@@ -301,7 +301,7 @@ header {
 .item-count {
     background: var(--espresso-soft);
     padding: 5px 11px;
-    border-radius: 999px;
+    border-radius: 8px;
     font-size: 13px;
     font-weight: 800;
 }
@@ -314,7 +314,7 @@ header {
 }
 
 .ticket-empty {
-    color: #c9b8a6;
+    color: #c3d3e6;
     font-weight: 700;
     padding: 32px 4px;
     line-height: 1.5;
@@ -328,7 +328,7 @@ header {
     margin: 0 0 6px;
     padding: 10px;
     border: 2px solid transparent;
-    border-radius: 10px;
+    border-radius: 4px;
     background: var(--espresso-soft);
     text-align: left;
 }
@@ -346,7 +346,7 @@ header {
     grid-column: 1;
     font-size: 12.5px;
     line-height: 1.35;
-    color: #d8c8b6;
+    color: #c3d3e6;
 }
 
 .line-total {
@@ -368,7 +368,7 @@ header {
     width: 44px;
     height: 44px;
     border: none;
-    border-radius: 10px;
+    border-radius: 4px;
     background: var(--cream);
     color: var(--espresso);
     font-size: 22px;
@@ -402,7 +402,7 @@ header {
     display: flex;
     justify-content: space-between;
     font-size: 15px;
-    color: #d8c8b6;
+    color: #c3d3e6;
     margin-bottom: 6px;
     font-variant-numeric: tabular-nums;
 }
@@ -424,7 +424,7 @@ header {
 .clear-button,
 .submit-button {
     min-height: 62px;
-    border-radius: 10px;
+    border-radius: 4px;
     font-weight: 800;
     font-size: 17px;
 }
@@ -444,7 +444,7 @@ header {
 
 .submit-button:disabled {
     background: var(--espresso-soft);
-    color: #a8978a;
+    color: #8aa0b8;
     cursor: not-allowed;
 }
 
@@ -455,7 +455,7 @@ header {
     transform: translateX(-50%);
     max-width: calc(100vw - 32px);
     padding: 14px 22px;
-    border-radius: 10px;
+    border-radius: 4px;
     background: var(--espresso);
     color: var(--cream);
     font-weight: 700;
@@ -481,3 +481,14 @@ header {
         grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
     }
 }
+
+/* ---------- Theme: dodger blue + red outlines ---------- */
+:root { --accent-red: #e0202f; }
+header { background: var(--cream); color: var(--espresso); border-bottom: 3px solid var(--honey); }
+.logo { color: var(--accent-red); }
+.logo span { color: #000; }
+#clock { color: var(--primary); }
+.category.active { background: var(--primary); border-color: var(--accent-red); color: #fff; }
+.ticket-line.selected { border-color: var(--accent-red); }
+.option[aria-pressed="true"] { border-color: var(--accent-red); }
+.drink-button:hover { border-color: var(--accent-red); }
