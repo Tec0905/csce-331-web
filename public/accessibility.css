@@ -167,14 +167,14 @@ header {
     max-height: calc(100vh - 2rem);
     padding: 0;
     border: none;
-    border-radius: 1.25rem;
+    border-radius: 6px;
     background: var(--surface, #fff);
     color: var(--text, #000);
     overflow: auto;
 }
 
 .review-dialog::backdrop {
-    background: rgb(46 26 18 / 70%);
+    background: rgb(11 23 38 / 70%);
 }
 
 .review-body { padding: 1.5rem 1.5rem 1rem; }
@@ -233,7 +233,7 @@ header {
 .review-actions button {
     flex: 1 1 12rem;
     min-height: 4rem;
-    border-radius: 999px;
+    border-radius: 8px;
     font-size: 1.1875rem;
     font-weight: 800;
 }
@@ -245,8 +245,8 @@ header {
 }
 
 .review-confirm {
-    border: 2px solid var(--primary, #a32a1c);
-    background: var(--primary, #a32a1c);
+    border: 2px solid var(--primary, #0f6bd1);
+    background: var(--primary, #0f6bd1);
     color: #fff;
 }
 
@@ -256,7 +256,7 @@ header {
     min-height: 2.75rem;
     padding: 0 1.125rem;
     border: 2px solid currentColor;
-    border-radius: 10px;
+    border-radius: 4px;
     background: transparent;
     color: inherit;
     font: inherit;
@@ -266,8 +266,8 @@ header {
 }
 
 .contrast-toggle[aria-pressed="true"] {
-    background: #ffd400;
-    border-color: #ffd400;
+    background: #00d4ff;
+    border-color: #00d4ff;
     color: #000;
 }
 
@@ -276,20 +276,20 @@ header {
     top: 0.75rem;
     left: 1rem;
     z-index: 50;
-    background: #fffdf8;
-    color: #2e1a12;
+    background: #ffffff;
+    color: #0b1726;
 }
 
 html[data-contrast="high"] {
-    --primary: #7a0000;
-    --primary-dark: #4d0000;
+    --primary: #003d99;
+    --primary-dark: #002a6b;
     --background: #ffffff;
     --surface: #ffffff;
     --text: #000000;
     --muted: #1a1a1a;
     --border: #000000;
     --milk-tea: #f0f0f0;
-    --honey: #ffd400;
+    --honey: #00d4ff;
 }
 
 html[data-contrast="high"] .checkout-button:disabled {
@@ -310,5 +310,8 @@ html[data-contrast="high"] a:focus-visible,
 html[data-contrast="high"] .choice input:focus-visible + .choice-text {
     outline: 4px solid #000;
     outline-offset: 3px;
-    box-shadow: 0 0 0 7px #ffd400;
+    box-shadow: 0 0 0 7px #00d4ff;
 }
+
+/* Theme */
+.review-dialog { border: 3px solid #e0202f; }

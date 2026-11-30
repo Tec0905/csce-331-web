@@ -1,13 +1,13 @@
 :root {
-    --primary: #a32a1c;
-    --primary-dark: #7f1f14;
-    --background: #fbf4e8;
-    --surface: #fffdf8;
-    --text: #2e1a12;
-    --muted: #6a5548;
-    --border: #e9dcc7;
-    --honey: #f4b942;
-    --milk-tea: #f5e6cf;
+    --primary: #0f6bd1;
+    --primary-dark: #0a4fa0;
+    --background: #f1f7fe;
+    --surface: #ffffff;
+    --text: #0b1726;
+    --muted: #44566b;
+    --border: #c9dcf0;
+    --honey: #1e90ff;
+    --milk-tea: #e1efff;
     --header-height: 76px;
     --heading-font: "Fredoka", "Trebuchet MS", Arial, sans-serif;
     --body-font: "Nunito", Arial, Helvetica, sans-serif;
@@ -105,7 +105,7 @@ main {
 
 .category {
     border: 2px solid var(--border);
-    border-radius: 999px;
+    border-radius: 8px;
     background: var(--surface);
     padding: 12px 24px;
     min-height: 52px;
@@ -158,7 +158,7 @@ main {
 .item-card {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 20px;
+    border-radius: 6px;
     padding: 14px;
     display: flex;
     flex-direction: column;
@@ -171,7 +171,7 @@ main {
     align-items: center;
     justify-content: center;
     background: var(--milk-tea);
-    border-radius: 14px;
+    border-radius: 4px;
     padding: 10px 0;
     margin-bottom: 14px;
 }
@@ -209,7 +209,7 @@ main {
 
 .add-button {
     border: none;
-    border-radius: 999px;
+    border-radius: 8px;
     padding: 11px 18px;
     min-height: 48px;
     background: var(--primary);
@@ -287,7 +287,7 @@ main {
     color: var(--text);
     font-size: 14px;
     font-weight: 800;
-    border-radius: 20px;
+    border-radius: 6px;
     padding: 7px 12px;
 }
 
@@ -349,7 +349,7 @@ main {
     border: 2px solid var(--border);
     background: var(--surface);
     color: var(--text);
-    border-radius: 50%;
+    border-radius: 4px;
     font-size: 20px;
 }
 
@@ -396,7 +396,7 @@ main {
     width: 100%;
     min-height: 58px;
     border: none;
-    border-radius: 999px;
+    border-radius: 8px;
     background: var(--primary);
     color: white;
     font-size: 18px;
@@ -431,14 +431,14 @@ main {
     max-height: calc(100vh - 32px);
     padding: 0;
     border: none;
-    border-radius: 24px;
+    border-radius: 8px;
     background: var(--surface);
     color: var(--text);
     overflow: hidden;
 }
 
 .customizer::backdrop {
-    background: rgb(46 26 18 / 70%);
+    background: rgb(11 23 38 / 70%);
 }
 
 .customizer-form {
@@ -520,7 +520,7 @@ main {
     min-height: 48px;
     padding: 6px 16px;
     border: 2px solid var(--border);
-    border-radius: 14px;
+    border-radius: 4px;
     background: var(--surface);
     font-weight: 800;
     font-size: 15px;
@@ -572,7 +572,7 @@ main {
     min-height: 58px;
     padding: 0 26px;
     border: 2px solid var(--border);
-    border-radius: 999px;
+    border-radius: 8px;
     background: var(--surface);
     color: var(--text);
     font-weight: 800;
@@ -586,7 +586,7 @@ main {
     background: var(--text);
     color: var(--background);
     padding: 14px 22px;
-    border-radius: 12px;
+    border-radius: 4px;
     box-shadow: 0 6px 24px #0002;
     font-size: 15px;
     z-index: 10;
@@ -708,3 +708,13 @@ main {
         padding: 12px 16px 16px;
     }
 }
+
+/* ---------- Theme: dodger blue + red outlines ---------- */
+:root { --accent-red: #e0202f; }
+header { background: var(--surface); color: var(--text); border-bottom: 3px solid var(--honey); }
+.logo { color: var(--accent-red); }
+.logo span { color: #000; }
+.category.active { border-color: var(--accent-red); }
+.item-card:hover { border-color: var(--accent-red); }
+.choice input:checked + .choice-text { border-color: var(--accent-red); }
+.cup-straw { stroke: var(--accent-red); }
