@@ -108,17 +108,12 @@ h1 { font-size: 35px; margin: 0 0 4px; }
 .order-card:hover { border-color: #e0202f; }
 
 
-/* Premium visual refresh */
-body{background:radial-gradient(ellipse at 8% 0%,rgba(30,144,255,.10),transparent 30%),linear-gradient(145deg,#f4f8fd,#e8f1fc)}
-.topbar{position:relative;background:linear-gradient(110deg,#fff,#f5faff);box-shadow:0 8px 26px rgba(8,24,43,.10)}
-.topbar:after{content:"";position:absolute;inset:auto 0 0;height:3px;background:linear-gradient(90deg,#e0202f,#1e90ff 48%,#75ceff)}
-.logo{letter-spacing:-.8px}.summary>div{border-radius:14px;box-shadow:0 5px 16px rgba(8,24,43,.05);background:linear-gradient(145deg,#fff,#f7fbff)}
-.summary strong{color:#0f6bd1}.column{border-radius:14px;border-color:rgba(135,169,204,.5);background:rgba(225,237,250,.8);box-shadow:0 9px 24px rgba(8,24,43,.055)}
-.column-heading{padding:18px 20px;background:linear-gradient(110deg,#fff,#f7fbff)}.count-pill{border-radius:999px}
-.order-card{border-radius:12px;box-shadow:0 5px 15px rgba(8,24,43,.06);transition:transform .18s,box-shadow .18s,border-color .18s}
-.order-card:hover{transform:translateY(-3px);box-shadow:0 12px 24px rgba(8,55,105,.11)}
-.order-card.urgent{box-shadow:0 0 0 3px rgba(189,56,42,.09),0 8px 22px rgba(189,56,42,.10)}
-.ticket-head{background:linear-gradient(110deg,#fff,#f9fcff)}.ticket-action{border-radius:10px;box-shadow:0 5px 13px rgba(8,24,43,.13);transition:transform .16s,box-shadow .16s}
-.ticket-action:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 9px 18px rgba(8,24,43,.17)}
-.completed{border-radius:14px;box-shadow:0 5px 16px rgba(8,24,43,.04)}.toast{border-radius:12px;box-shadow:0 14px 38px rgba(8,24,43,.22)}
-
+/* ---------- Kitchen board polish ---------- */
+body { background: radial-gradient(ellipse at 12% 0%, rgba(30,144,255,.10), transparent 36rem), var(--background); }
+.topbar { box-shadow: 0 5px 20px rgba(11,23,38,.08); }
+.column { border-radius: 12px; box-shadow: 0 8px 22px rgba(11,23,38,.06); }
+.column-heading { background: linear-gradient(110deg, #fff, #f1f7ff); }
+.order-card { border-radius: 10px; box-shadow: 0 5px 16px rgba(11,23,38,.07); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.order-card:hover { transform: translateY(-3px); border-color: #1e90ff; box-shadow: 0 10px 24px rgba(30,144,255,.14); }
+.ticket-action, .refresh-btn { border-radius: 8px; transition: transform .18s ease, box-shadow .18s ease, filter .18s ease; }
+.ticket-action:hover:not(:disabled), .refresh-btn:hover { transform: translateY(-2px); box-shadow: 0 7px 16px rgba(30,144,255,.18); }
