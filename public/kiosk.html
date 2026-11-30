@@ -10,8 +10,10 @@
     <link rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
     <link rel="stylesheet" href="kiosk.css">
-    <link rel="stylesheet" href="visual-cues.css">
+    <link rel="stylesheet" href="kiosk-weather.css">
+    <link rel="stylesheet" href="slot-machine.css">
     <link rel="stylesheet" href="accessibility.css">
+    <link rel="stylesheet" href="visual-cues.css">
 </head>
 
 <body>
@@ -25,6 +27,37 @@
             <section class="welcome">
                 <h1>What are you sipping today?</h1>
                 <p>Pick a drink, then make it yours with your size, sweetness, ice, and toppings.</p>
+            </section>
+
+            <section class="kiosk-weather" aria-labelledby="kiosk-weather-heading">
+                <div class="kiosk-weather-header">
+                    <div>
+                        <p class="kiosk-weather-kicker">Weather-inspired drinks</p>
+                        <h2 id="kiosk-weather-heading">Today's forecast, your next tea</h2>
+                    </div>
+                    <form id="kiosk-weather-form" class="kiosk-weather-form" role="search">
+                        <label for="kiosk-weather-city">City</label>
+                        <input id="kiosk-weather-city" name="city" type="text"
+                               maxlength="60" value="College Station"
+                               autocomplete="address-level2" required>
+                        <button type="submit" id="kiosk-weather-search">Check weather</button>
+                    </form>
+                </div>
+                <div class="kiosk-weather-contents">
+                    <span id="kiosk-weather-chip" class="kiosk-weather-chip" aria-hidden="true">🌤️</span>
+                    <div>
+                        <p id="kiosk-weather-status" class="kiosk-weather-status"
+                           role="status" aria-live="polite">Checking the weather…</p>
+                        <p id="kiosk-weather-pick" class="kiosk-weather-pick">Your next favorite tea</p>
+                        <p id="kiosk-weather-description" class="kiosk-weather-description">
+                            Find a drink inspired by the weather.</p>
+                        <button id="kiosk-weather-customize" class="kiosk-weather-customize"
+                                type="button" hidden>Customize drink</button>
+                    </div>
+                </div>
+                <div id="kiosk-weather-outlook" class="kiosk-weather-outlook"
+                     aria-label="Three-day forecast" hidden></div>
+                <p class="kiosk-weather-attribution">Forecast data: Open-Meteo · Suggestions use available menu drinks.</p>
             </section>
 
             <nav class="categories" id="categories"
@@ -53,6 +86,11 @@
                     <span id="subtotal">$0.00</span>
                 </div>
 
+                <div class="summary-line discount" id="discount-line" hidden>
+                    <span id="discount-label">Lucky Boba discount</span>
+                    <span id="discount">−$0.00</span>
+                </div>
+
                 <div class="summary-line muted">
                     <span id="tax-label">Tax</span>
                     <span id="tax">$0.00</span>
@@ -62,6 +100,8 @@
                     <span>Total</span>
                     <span id="total">$0.00</span>
                 </div>
+
+                <div class="slot-promo" id="slot-promo"></div>
 
                 <button class="checkout-button" id="checkout"
                         type="button" disabled>
@@ -98,11 +138,46 @@
         </form>
     </dialog>
 
+    <dialog class="slot-dialog" id="slot-dialog"
+            aria-labelledby="slot-title" aria-describedby="slot-rules">
+        <div class="slot-body">
+            <h2 id="slot-title">Lucky Boba Slots</h2>
+            <p class="slot-rules" id="slot-rules">
+                One free spin per order.
+                <strong>Three boba</strong>: 25% off ·
+                <strong>Three of a kind</strong>: 10% off ·
+                <strong>Two boba</strong>: a free topping
+            </p>
+
+            <div class="slot-machine">
+                <div class="slot-marquee notranslate" translate="no" aria-hidden="true">★ 83 GUYS ★</div>
+                <div class="slot-reels" aria-hidden="true">
+                    <div class="slot-reel"><div class="slot-strip"></div></div>
+                    <div class="slot-reel"><div class="slot-strip"></div></div>
+                    <div class="slot-reel"><div class="slot-strip"></div></div>
+                </div>
+            </div>
+
+            <p class="slot-result" id="slot-result" role="status" aria-live="polite"></p>
+
+            <div class="slot-actions">
+                <button class="cancel-button" id="slot-close" type="button">
+                    Back to my order
+                </button>
+                <button class="checkout-button" id="slot-spin" type="button">
+                    Spin!
+                </button>
+            </div>
+        </div>
+    </dialog>
+
     <div class="notice" id="notice" role="status"
          aria-live="polite" hidden></div>
 
     <script src="kiosk-visuals.js"></script>
+    <script src="slot-machine.js"></script>
     <script src="kiosk.js"></script>
+    <script src="kiosk-weather.js"></script>
     <script src="i18n.js"></script>
     <script src="accessibility.js"></script>
     <script src="visual-cues.js"></script>

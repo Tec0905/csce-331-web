@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ed3727">
+    <title>83 GUYS | Weather & Tea</title>
+    <link rel="stylesheet" href="weather.css">
+    <script src="weather.js" defer></script>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="index.html" aria-label="83 GUYS Portal Hub">83<span>GUYS</span></a>
+        <a class="back-link" href="index.html">← Portal Hub</a>
+    </header>
+    <main class="container">
+        <div class="eyebrow">WEATHER & TEA</div>
+        <h1>Today's forecast, your next drink.</h1>
+        <p class="intro">Check local weather and discover a bubble tea idea for the day.</p>
+
+        <form id="city-form" class="search-row" role="search">
+            <label class="sr-only" for="city-input">City</label>
+            <input id="city-input" name="city" maxlength="60" placeholder="Enter a city" value="College Station" autocomplete="address-level2" required>
+            <button type="submit" id="search-button">Check weather</button>
+        </form>
+        <div class="toolbar">
+            <p id="status" role="status" aria-live="polite">Loading weather…</p>
+            <button id="unit-toggle" class="unit-toggle" type="button" aria-pressed="false">Show °C</button>
+        </div>
+        <p id="error" role="alert" hidden></p>
+
+        <section id="results" hidden aria-label="Local weather and drink suggestion">
+            <div class="current-grid">
+                <div class="panel current-panel">
+                    <div class="section-label">CURRENT CONDITIONS</div>
+                    <h2 id="location">—</h2>
+                    <p id="condition" class="condition">—</p>
+                    <div class="temperature-row">
+                        <span id="condition-icon" class="weather-icon" aria-hidden="true">☀️</span>
+                        <strong id="temperature">—</strong>
+                    </div>
+                    <div class="stats">
+                        <div><span>Feels like</span><b id="feels-like">—</b></div>
+                        <div><span>Humidity</span><b id="humidity">—</b></div>
+                        <div><span>Wind</span><b id="wind">—</b></div>
+                        <div><span>Precipitation</span><b id="precipitation">—</b></div>
+                    </div>
+                </div>
+                <aside class="panel suggestion-panel" aria-labelledby="suggestion-title">
+                    <div class="section-label">WEATHER-INSPIRED PICK</div>
+                    <div class="tea-icon" aria-hidden="true">🧋</div>
+                    <h2 id="suggestion-title">Your tea recommendation</h2>
+                    <p id="suggestion-copy">—</p>
+                    <a class="kiosk-link" href="kiosk.html">Explore the kiosk menu →</a>
+                    <p class="footnote">Drink ideas are suggestions; availability varies by menu.</p>
+                </aside>
+            </div>
+            <section class="forecast-section" aria-labelledby="forecast-heading">
+                <h2 id="forecast-heading">Three-day forecast</h2>
+                <div id="forecast" class="forecast-grid"></div>
+            </section>
+            <p id="source" class="source">Weather data: Open-Meteo</p>
+        </section>
+    </main>
+</body>
+</html>

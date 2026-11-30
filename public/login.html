@@ -1,0 +1,152 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>83 GUYS Login</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f5f5;
+            color: #222;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .login-container {
+            width: 360px;
+            max-width: 90%;
+            background: white;
+            padding: 40px 30px;
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.08);
+        }
+
+        .logo {
+            font-size: 32px;
+            font-weight: 900;
+            margin-bottom: 8px;
+        }
+
+        .logo span {
+            color: #ed3727;
+        }
+
+        h2 {
+            margin-top: 10px;
+            margin-bottom: 8px;
+        }
+
+        p {
+            color: #777;
+            font-size: 14px;
+            margin-bottom: 28px;
+        }
+
+        .kiosk-link {
+            display: block;
+            margin-top: 18px;
+            color: #ed3727;
+            font-size: 14px;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .kiosk-link:hover {
+            text-decoration: underline;
+        }
+
+        .google-button {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 13px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: white;
+            color: #333;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .google-button:hover {
+            background: #f7f7f7;
+            border-color: #aaa;
+        }
+
+        .google-button img {
+            width: 20px;
+            height: 20px;
+        }
+
+        .error {
+            color: #d93025;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+
+        .footer {
+            margin-top: 25px;
+            font-size: 12px;
+            color: #999;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="login-container">
+
+        <div class="logo">83 <span>GUYS</span></div>
+
+        <h2>Welcome</h2>
+
+        <p>Sign in to access the restaurant management system.</p>
+
+        <div id="error-message" class="error"></div>
+
+        <button class="google-button" onclick="loginWithGoogle()">
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
+                 alt="Google">
+            Continue with Google
+        </button>
+
+        <a href="/kiosk.html" class="kiosk-link">
+            Continue to Kiosk →
+        </a>
+
+        <div class="footer">
+            Authorized personnel only
+        </div>
+
+    </div>
+
+    <script>
+        function loginWithGoogle() {
+            window.location.href = '/auth/google';
+        }
+
+        const params = new URLSearchParams(window.location.search);
+
+        if (params.get('error') === 'unauthorized') {
+            document.getElementById('error-message').textContent =
+                'This Google account is not authorized to access the system.';
+        }
+    </script>
+
+</body>
+</html>
