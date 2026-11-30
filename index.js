@@ -153,7 +153,10 @@ app.get('/kiosk.html', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'kiosk.html'));
 });
 
-// Weather feature (P3SM-22/23/24); both endpoints require Google login.
+// Weather feature (P3SM-22/23/24): protected employee view plus public kiosk lookup.
+// Public, read-only lookup for the Customer Kiosk (no staff login required).
+app.use('/api/kiosk/weather', require('./routes/weather'));
+// The existing internal weather API remains protected.
 app.use('/api/weather', requireAuth, require('./routes/weather'));
 app.get('/weather.html', requireAuth, (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'weather.html'));

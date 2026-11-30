@@ -10,6 +10,7 @@
     <link rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
     <link rel="stylesheet" href="kiosk.css">
+    <link rel="stylesheet" href="kiosk-weather.css">
     <link rel="stylesheet" href="slot-machine.css">
 </head>
 
@@ -24,6 +25,37 @@
             <section class="welcome">
                 <h1>What are you sipping today?</h1>
                 <p>Pick a drink, then make it yours with your size, sweetness, ice, and toppings.</p>
+            </section>
+
+            <section class="kiosk-weather" aria-labelledby="kiosk-weather-heading">
+                <div class="kiosk-weather-header">
+                    <div>
+                        <p class="kiosk-weather-kicker">Weather-inspired drinks</p>
+                        <h2 id="kiosk-weather-heading">Today's forecast, your next tea</h2>
+                    </div>
+                    <form id="kiosk-weather-form" class="kiosk-weather-form" role="search">
+                        <label for="kiosk-weather-city">City</label>
+                        <input id="kiosk-weather-city" name="city" type="text"
+                               maxlength="60" value="College Station"
+                               autocomplete="address-level2" required>
+                        <button type="submit" id="kiosk-weather-search">Check weather</button>
+                    </form>
+                </div>
+                <div class="kiosk-weather-contents">
+                    <span id="kiosk-weather-chip" class="kiosk-weather-chip" aria-hidden="true">🌤️</span>
+                    <div>
+                        <p id="kiosk-weather-status" class="kiosk-weather-status"
+                           role="status" aria-live="polite">Checking the weather…</p>
+                        <p id="kiosk-weather-pick" class="kiosk-weather-pick">Your next favorite tea</p>
+                        <p id="kiosk-weather-description" class="kiosk-weather-description">
+                            Find a drink inspired by the weather.</p>
+                        <button id="kiosk-weather-customize" class="kiosk-weather-customize"
+                                type="button" hidden>Customize drink</button>
+                    </div>
+                </div>
+                <div id="kiosk-weather-outlook" class="kiosk-weather-outlook"
+                     aria-label="Three-day forecast" hidden></div>
+                <p class="kiosk-weather-attribution">Forecast data: Open-Meteo · Suggestions use available menu drinks.</p>
             </section>
 
             <nav class="categories" id="categories"
@@ -143,6 +175,7 @@
     <script src="kiosk-visuals.js"></script>
     <script src="slot-machine.js"></script>
     <script src="kiosk.js"></script>
+    <script src="kiosk-weather.js"></script>
     <script src="i18n.js"></script>
 </body>
 </html>
