@@ -161,6 +161,8 @@ app.use('/api/weather', requireAuth, require('./routes/weather'));
 app.get('/weather.html', requireAuth, (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'weather.html'));
 });
+// Public ordering assistant for the Customer Kiosk
+app.use('/api/kiosk/chat', require('./routes/chat'));
 // Public kiosk and cashier ordering API
 app.use('/api/kiosk', require('./routes/kiosk'));
 app.use('/api/order-status', require('./routes/order-status'));

@@ -702,4 +702,39 @@ document.addEventListener('kiosk:weather-customize', event => {
     if (item) openCustomizer(item);
 });
 
+// The chat assistant adds a suggested drink through the normal cart.
+// It sets detail.added so the chat can tell the customer whether it worked.
+document.addEventListener("kiosk:chat-add", event => {
+    const detail = event.detail;
+    if (!shop || isPlacingOrder || !detail) return;
+
+    const item = shop.items.find(option => option.id === detail.menuItemId);
+    const validChoices = item &&
+        findOption(shop.sizes, detail.size) &&
+        findOption(shop.sugarLevels, detail.sugar) &&
+        findOption(shop.iceLevels, detail.ice);
+    if (!validChoices) return;
+
+    const toppings = detail.toppingIds.filter(id => {
+        return findOption(shop.toppings, id) && !item.includedToppingIds.includes(id);
+    });
+
+    addToOrder(item, {
+        size: detail.size,
+        sugar: detail.sugar,
+        ice: detail.ice,
+        toppings
+    });
+    detail.added = true;
+});
+
+// The chat assistant reads the cart so it can suggest drinks that go with it.
+document.addEventListener("kiosk:chat-cart", event => {
+    order.forEach(({ item, choices, quantity }) => {
+        event.detail.lines.push(
+            quantity + " × " + item.name + " (" + describeCustomization(choices) + ")"
+        );
+    });
+});
+
 loadMenu();
