@@ -163,6 +163,7 @@ app.get('/weather.html', requireAuth, (req, res) => {
 });
 // Public kiosk and cashier ordering API
 app.use('/api/kiosk', require('./routes/kiosk'));
+app.use('/api/order-status', require('./routes/order-status'));
 
 // Protected employee APIs
 app.use('/api/manager', requireAuth, require('./routes/manager'));
