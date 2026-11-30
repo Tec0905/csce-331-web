@@ -161,6 +161,12 @@ app.use('/api/weather', requireAuth, require('./routes/weather'));
 app.get('/weather.html', requireAuth, (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'weather.html'));
 });
+// Public kiosk and cashier ordering API
+app.use('/api/kiosk', require('./routes/kiosk'));
+
+// Protected employee APIs
+app.use('/api/manager', requireAuth, require('./routes/manager'));
+app.use('/api/kitchen', requireAuth, require('./routes/kitchen'));
 
 // Static files (CSS, JS, images, etc.)
 // Keep this AFTER the protected page routes.
