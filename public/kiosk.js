@@ -1,8 +1,8 @@
 const MENU_URL = "/api/kiosk/menu";
 const ORDERS_URL = "/api/kiosk/orders";
 const POPULAR_CATEGORY = "Popular";
-const NOTICE_DURATION_MS = 1800;
-const ORDER_PLACED_NOTICE_MS = 6000;
+const NOTICE_DURATION_MS = 5000;
+const ORDER_PLACED_NOTICE_MS = 15000;
 
 // Where the cup illustration draws toppings and ice cubes.
 const TOPPING_POSITIONS = [

@@ -1,0 +1,314 @@
+/* Accessibility layer for the customer kiosk.
+   Load it AFTER kiosk.css. It does not add a fixed "zoom" setting. It makes
+   the page respond properly to whatever the person already uses:
+     - browser zoom (Ctrl +), where the layout reflows instead of overflowing
+     - the browser's text size setting, because sizes are in rem, not px
+     - the operating system's "more contrast" setting, plus an in-page toggle
+   It also gives bigger, better-spaced touch targets for people with tremors. */
+
+/* ---------- 1. Text sizes in rem, so the browser's text size setting works ---------- */
+
+html {
+    font-size: 100%;
+}
+
+body {
+    font-size: 1.0625rem;
+    line-height: 1.5;
+}
+
+.logo { font-size: 1.875rem; }
+.header-note { font-size: 1rem; }
+
+.welcome h1 { font-size: clamp(1.75rem, 3vw + 0.5rem, 2.75rem); }
+.welcome p { font-size: 1.125rem; }
+
+.category { font-size: 1.0625rem; }
+.section-heading h2 { font-size: 1.5rem; }
+.section-heading span { font-size: 1rem; }
+
+.item-card h3 { font-size: 1.25rem; }
+.item-card p { font-size: 1rem; }
+.price { font-size: 1.375rem; }
+.add-button { font-size: 1.0625rem; }
+
+.order-title h2 { font-size: 1.625rem; }
+.item-count { font-size: 1rem; }
+.order-item-name { font-size: 1.0625rem; }
+.order-item-choices,
+.order-item-price { font-size: 1rem; }
+.quantity { font-size: 1.125rem; }
+.quantity-controls button { font-size: 1.5rem; }
+.line-total { font-size: 1.0625rem; }
+.summary-line { font-size: 1.0625rem; }
+.summary-line.total { font-size: 1.625rem; }
+.checkout-button { font-size: 1.25rem; }
+.clear-button { font-size: 1rem; }
+.empty-order .icon { font-size: 2.625rem; }
+
+.customizer-preview h2 { font-size: 1.625rem; }
+.customizer-preview p { font-size: 1.0625rem; }
+.choice-group legend { font-size: 1.25rem; }
+.choice-text { font-size: 1.0625rem; }
+.choice-text small { font-size: 1rem; }
+
+.notice { font-size: 1.0625rem; }
+
+/* ---------- 2. Bigger targets with room between them (for hand tremors) ---------- */
+
+.categories { gap: 0.75rem; }
+.category { min-height: 3.5rem; padding: 0.75rem 1.5rem; }
+
+.menu-grid { gap: 1.25rem; }
+.add-button { min-height: 3.5rem; padding: 0.75rem 1.5rem; }
+
+.quantity-controls { gap: 1rem; }
+.quantity-controls button { width: 3.5rem; height: 3.5rem; }
+
+.choice-group { gap: 0.75rem; }
+.choice-text { min-height: 3.5rem; padding: 0.5rem 1.125rem; }
+
+.checkout-button,
+.cancel-button { min-height: 4rem; }
+
+/* "Clear order" sits well away from Checkout so it is not tapped by accident. */
+.clear-button { min-height: 3.5rem; margin-top: 1.25rem; }
+
+button:focus-visible,
+a:focus-visible {
+    outline: 3px solid var(--text, #000);
+    outline-offset: 3px;
+}
+
+/* ---------- 3. Zoomed in or small window: stack instead of squeezing ---------- */
+
+header {
+    height: auto;
+    min-height: var(--header-height, 76px);
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+}
+
+.header-end { flex-wrap: wrap; }
+
+.order-bar { display: none; }
+
+@media (max-width: 900px), (max-height: 640px) {
+    .layout {
+        display: flex;
+        flex-direction: column;
+        height: auto;
+    }
+
+    main {
+        overflow: visible;
+        padding: 1.25rem;
+    }
+
+    .menu-grid {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    }
+
+    .order-panel {
+        border-left: none;
+        border-top: 1px solid var(--border);
+        min-height: 0;
+        scroll-margin-top: 1rem;
+    }
+
+    .order-items { overflow: visible; }
+
+    /* The order is below the menu now, so a bar keeps a way to reach it. */
+    .order-bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 5;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        min-height: 3.5rem;
+        padding: 0.5rem 1.25rem;
+        background: var(--primary);
+        color: #fff;
+        font-size: 1.125rem;
+        font-weight: 800;
+        text-decoration: none;
+    }
+
+    body { padding-bottom: 4rem; }
+
+    /* The pop-up becomes one scrolling column with Add always reachable. */
+    .customizer-form {
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+    }
+
+    .customizer-preview { padding: 0.75rem 1rem; }
+    .customizer-cup { height: 6rem; margin-bottom: 0.5rem; }
+    .customizer-options { overflow: visible; flex: none; }
+
+    .customizer-actions {
+        position: sticky;
+        bottom: 0;
+        background: var(--surface);
+    }
+}
+
+/* ---------- 4. Confirmation pop-ups (review order, clear order) ---------- */
+
+.review-dialog {
+    width: min(40rem, calc(100vw - 2rem));
+    max-height: calc(100vh - 2rem);
+    padding: 0;
+    border: none;
+    border-radius: 1.25rem;
+    background: var(--surface, #fff);
+    color: var(--text, #000);
+    overflow: auto;
+}
+
+.review-dialog::backdrop {
+    background: rgb(46 26 18 / 70%);
+}
+
+.review-body { padding: 1.5rem 1.5rem 1rem; }
+
+.review-body h2 {
+    margin: 0 0 0.25rem;
+    font-size: 1.75rem;
+}
+
+.review-body p {
+    margin: 0 0 1rem;
+    font-size: 1.125rem;
+}
+
+.review-lines {
+    list-style: none;
+    margin: 0 0 1rem;
+    padding: 0;
+    max-height: 40vh;
+    overflow-y: auto;
+}
+
+.review-line {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.25rem 0.75rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border, #ccc);
+    font-size: 1.0625rem;
+}
+
+.review-qty,
+.review-name { font-weight: 800; }
+
+.review-choices {
+    grid-column: 2;
+    font-size: 1rem;
+    color: var(--muted, #333);
+}
+
+.review-total {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--heading-font, inherit);
+    font-size: 1.625rem;
+    font-weight: 700;
+}
+
+.review-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 1rem 1.5rem 1.5rem;
+}
+
+.review-actions button {
+    flex: 1 1 12rem;
+    min-height: 4rem;
+    border-radius: 999px;
+    font-size: 1.1875rem;
+    font-weight: 800;
+}
+
+.review-cancel {
+    border: 2px solid var(--border, #999);
+    background: var(--surface, #fff);
+    color: var(--text, #000);
+}
+
+.review-confirm {
+    border: 2px solid var(--primary, #a32a1c);
+    background: var(--primary, #a32a1c);
+    color: #fff;
+}
+
+/* ---------- 5. High contrast (in-page toggle or the system setting) ---------- */
+
+.contrast-toggle {
+    min-height: 2.75rem;
+    padding: 0 1.125rem;
+    border: 2px solid currentColor;
+    border-radius: 10px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.contrast-toggle[aria-pressed="true"] {
+    background: #ffd400;
+    border-color: #ffd400;
+    color: #000;
+}
+
+.contrast-floating {
+    position: fixed;
+    top: 0.75rem;
+    left: 1rem;
+    z-index: 50;
+    background: #fffdf8;
+    color: #2e1a12;
+}
+
+html[data-contrast="high"] {
+    --primary: #7a0000;
+    --primary-dark: #4d0000;
+    --background: #ffffff;
+    --surface: #ffffff;
+    --text: #000000;
+    --muted: #1a1a1a;
+    --border: #000000;
+    --milk-tea: #f0f0f0;
+    --honey: #ffd400;
+}
+
+html[data-contrast="high"] .checkout-button:disabled {
+    background: #d9d9d9;
+    color: #000;
+    border: 2px solid #000;
+}
+
+html[data-contrast="high"] .item-card,
+html[data-contrast="high"] .category,
+html[data-contrast="high"] .choice-text,
+html[data-contrast="high"] .quantity-controls button {
+    border-width: 2px;
+}
+
+html[data-contrast="high"] button:focus-visible,
+html[data-contrast="high"] a:focus-visible,
+html[data-contrast="high"] .choice input:focus-visible + .choice-text {
+    outline: 4px solid #000;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 7px #ffd400;
+}

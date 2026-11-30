@@ -2,6 +2,7 @@ const express = require('express');
 const path = require('path');
 const pool = require('./db');
 const kioskRoutes = require('./routes/kiosk');
+const orderStatusRoutes = require('./routes/order-status');
 const managerRoutes = require('./routes/manager');
 const kitchenRoutes = require('./routes/kitchen');
  
@@ -11,6 +12,7 @@ const port = process.env.PORT || 3000;
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/api/kiosk', kioskRoutes);
+app.use('/api/order-status', orderStatusRoutes);
 app.use('/api/manager', managerRoutes);
 app.use('/api/kitchen', kitchenRoutes);
  

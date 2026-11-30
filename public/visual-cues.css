@@ -1,0 +1,145 @@
+/* Visual cues for people who rely on sight, not sound, and who read English as a
+   second language: an icon next to each key action, and a large order-placed
+   screen. Load it AFTER kiosk.css and accessibility.css. Nothing here uses sound. */
+
+/* ---------- 1. Icons beside the words (the words stay, for screen readers) ---------- */
+
+.add-button::before,
+#checkout::before,
+#customizer-submit::before,
+#customizer-cancel::before,
+.clear-button::before,
+.review-confirm::before,
+.review-cancel::before,
+.contrast-toggle::before,
+.lang-toggle::before,
+.customizer-options .choice-group > legend::before {
+    content: "";
+    display: inline-block;
+    width: 1.25em;
+    height: 1.25em;
+    margin-right: 0.5em;
+    vertical-align: -0.2em;
+    background: currentColor;
+    -webkit-mask: var(--icon) center / contain no-repeat;
+    mask: var(--icon) center / contain no-repeat;
+}
+
+.add-button { --icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M4%207h10M18%207h2M4%2017h2M10%2017h10'/%3E%3Ccircle%20cx='16'%20cy='7'%20r='2'/%3E%3Ccircle%20cx='8'%20cy='17'%20r='2'/%3E%3C/svg%3E"); }
+#checkout { --icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20x='3'%20y='6'%20width='18'%20height='12'%20rx='2'/%3E%3Cpath%20d='M3%2010h18'/%3E%3C/svg%3E"); }
+#customizer-submit { --icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M12%205v14M5%2012h14'/%3E%3C/svg%3E"); }
+#customizer-cancel { --icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M6%206l12%2012M18%206L6%2018'/%3E%3C/svg%3E"); }
+.clear-button { --icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M4%207h16M9%207V4h6v3M6%207l1%2013h10l1-13M10%2011v6M14%2011v6'/%3E%3C/svg%3E"); }
+.review-confirm { --icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M5%2012.5l4.5%204.5L19%207.5'/%3E%3C/svg%3E"); }
+.review-cancel { --icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M19%2012H5M11%206l-6%206%206%206'/%3E%3C/svg%3E"); }
+.contrast-toggle { --icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='12'%20cy='12'%20r='8'/%3E%3Cpath%20d='M12%204a8%208%200%200%201%200%2016z'%20fill='black'/%3E%3C/svg%3E"); }
+.lang-toggle { --icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='12'%20cy='12'%20r='9'/%3E%3Cpath%20d='M3%2012h18M12%203c3%203%203%2015%200%2018M12%203c-3%203-3%2015%200%2018'/%3E%3C/svg%3E"); }
+
+.customizer-options .choice-group:nth-child(1) > legend { --icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M6%204h12l-1.5%2016h-9zM5%208h14'/%3E%3C/svg%3E"); }
+.customizer-options .choice-group:nth-child(2) > legend { --icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M12%203l8%204.5v9L12%2021l-8-4.5v-9zM4%207.5l8%204.5%208-4.5M12%2012v9'/%3E%3C/svg%3E"); }
+.customizer-options .choice-group:nth-child(3) > legend { --icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M12%203v18M4.2%207.5l15.6%209M4.2%2016.5l15.6-9'/%3E%3C/svg%3E"); }
+.customizer-options .choice-group:nth-child(4) > legend { --icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M12%205v14M5%2012h14'/%3E%3C/svg%3E"); }
+
+/* ---------- 2. Order placed: a large screen that stays until it is closed ---------- */
+
+.confirm-dialog {
+    width: min(34rem, calc(100vw - 2rem));
+    max-height: calc(100vh - 2rem);
+    padding: 2rem 1.5rem 1.5rem;
+    border: 4px solid var(--primary, #a32a1c);
+    border-radius: 1.5rem;
+    background: var(--surface, #fff);
+    color: var(--text, #000);
+    text-align: center;
+    overflow: auto;
+}
+
+.confirm-dialog::backdrop {
+    background: rgb(46 26 18 / 75%);
+}
+
+.confirm-icon {
+    width: 5rem;
+    height: 5rem;
+    margin: 0 auto 0.75rem;
+    border-radius: 50%;
+    background: var(--primary, #a32a1c);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.confirm-icon svg {
+    width: 3rem;
+    height: 3rem;
+}
+
+.confirm-dialog h2 {
+    margin: 0 0 0.5rem;
+    font-size: 2rem;
+}
+
+.confirm-label {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.confirm-number {
+    margin: 0 0 0.5rem;
+    font-family: var(--heading-font, inherit);
+    font-size: clamp(3.5rem, 18vw, 6rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+}
+
+.confirm-total {
+    margin: 0 0 0.75rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.confirm-note {
+    margin: 0 0 1.25rem;
+    font-size: 1.125rem;
+}
+
+.confirm-done {
+    width: 100%;
+    min-height: 4rem;
+    border: none;
+    border-radius: 999px;
+    background: var(--primary, #a32a1c);
+    color: #fff;
+    font: inherit;
+    font-size: 1.25rem;
+    font-weight: 800;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.confirm-done:focus-visible {
+    outline: 4px solid var(--text, #000);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .confirm-icon {
+        animation: confirm-pop 0.5s ease-out;
+    }
+
+    @keyframes confirm-pop {
+        0% { transform: scale(0.4); opacity: 0; }
+        70% { transform: scale(1.12); opacity: 1; }
+        100% { transform: scale(1); }
+    }
+}
+
+.confirm-countdown {
+    margin: 0 0 1rem;
+    font-size: 1.0625rem;
+    color: var(--muted, #333);
+}

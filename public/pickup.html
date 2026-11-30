@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>83 GUYS | Order Status</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
+    <link rel="stylesheet" href="pickup.css">
+    <link rel="stylesheet" href="accessibility.css">
+    <link rel="stylesheet" href="visual-cues.css">
+</head>
+
+<body>
+    <header>
+        <div class="logo">83<span>GUYS</span></div>
+        <div class="header-note">Order status</div>
+    </header>
+
+    <main>
+        <p class="board-intro">Find your order number below.</p>
+
+        <div class="connection" id="connection" role="status" hidden>
+            Connection lost. The numbers shown may be out of date.
+        </div>
+
+        <div class="now-ready" id="now-ready" role="status" hidden></div>
+
+        <div class="columns">
+            <section class="column preparing" aria-labelledby="preparing-title">
+                <h2 id="preparing-title">Preparing</h2>
+                <ul class="tiles" id="preparing-list"></ul>
+                <p class="empty" id="preparing-empty">No orders being prepared right now.</p>
+            </section>
+
+            <section class="column ready" aria-labelledby="ready-title">
+                <h2 id="ready-title">Ready for pickup</h2>
+                <ul class="tiles" id="ready-list"></ul>
+                <p class="empty" id="ready-empty">No orders are ready yet.</p>
+            </section>
+        </div>
+    </main>
+
+    <script src="i18n.js"></script>
+    <script src="accessibility.js"></script>
+    <script src="pickup.js"></script>
+</body>
+</html>
