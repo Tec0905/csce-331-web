@@ -680,17 +680,16 @@ input[aria-invalid="true"] {
 .dialog { border-top: 4px solid var(--accent-red); }
 
 
-/* Premium visual refresh */
-body{background:radial-gradient(ellipse at 8% 0%,rgba(30,144,255,.09),transparent 30%),linear-gradient(145deg,#f4f8fd,#eaf2fc)}
-.topbar{background:linear-gradient(110deg,#fff,#f7fbff);box-shadow:0 5px 20px rgba(8,24,43,.055)}.logo{letter-spacing:-.7px}
-.tabs{background:rgba(255,255,255,.94);box-shadow:0 5px 16px rgba(8,24,43,.035)}
-.tab{transition:color .18s,background .18s,border-color .18s}.tab:hover{background:#f3f8ff}
-.kpi,.card{border-radius:14px;border-color:rgba(135,169,204,.5);box-shadow:0 7px 22px rgba(8,24,43,.055);background:linear-gradient(150deg,#fff,#fbfdff);transition:box-shadow .18s,transform .18s}
-.kpi:hover,.card:hover{box-shadow:0 12px 28px rgba(8,55,105,.09)}.kpi{overflow:hidden}.kpi-value{letter-spacing:-.5px}
-.card-header{border-bottom-color:rgba(135,169,204,.42)}.button,.chip,.link-button{transition:transform .16s,box-shadow .16s,background .16s,border-color .16s}
-.button,.chip{border-radius:9px}.button.primary{background:linear-gradient(135deg,#1e90ff,#0864c4);border-color:transparent;box-shadow:0 5px 14px rgba(30,144,255,.18)}
-.button.primary:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(30,144,255,.24)}
-input[type=text],input[type=search],input[type=number],input[type=date],select{border-radius:9px;border-color:#b3c8df;transition:border-color .16s,box-shadow .16s}
-input:focus,select:focus{border-color:#1e90ff;box-shadow:0 0 0 3px rgba(30,144,255,.12);outline:none}
-.dialog{border-radius:18px;overflow:hidden;box-shadow:0 28px 90px rgba(5,22,42,.3)}.notice{border-radius:12px}
-
+/* ---------- Manager dashboard polish ---------- */
+body { background: radial-gradient(ellipse at 8% 0%, rgba(30,144,255,.10), transparent 36rem), var(--background); }
+.topbar { box-shadow: 0 5px 20px rgba(11,23,38,.08); }
+.panel, .kpi, .chart-panel, .table-panel {
+    border-radius: 10px;
+    box-shadow: 0 6px 20px rgba(11,23,38,.055);
+    transition: box-shadow .2s ease, border-color .2s ease, transform .2s ease;
+}
+.panel:hover, .kpi:hover { border-color: #9fc9f2; box-shadow: 0 10px 26px rgba(30,144,255,.10); }
+.button, .button.primary { border-radius: 8px; transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease; }
+.button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 5px 13px rgba(30,144,255,.13); }
+.button.primary:hover:not(:disabled) { box-shadow: 0 7px 17px rgba(15,107,209,.22); }
+.dialog { border-radius: 14px; }
