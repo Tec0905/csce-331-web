@@ -138,6 +138,22 @@
         header h1 { color: #e0202f; }
         header h1 span { color: #000; }
         .interface-button:hover, .logout-button:hover { border-color: #e0202f; }
+    
+        /* Premium portal hub */
+        body{min-height:100vh;background:radial-gradient(ellipse at 12% 8%,rgba(30,144,255,.16),transparent 32%),radial-gradient(ellipse at 90% 85%,rgba(224,32,47,.07),transparent 28%),linear-gradient(135deg,#f4f8fd,#e8f2ff 58%,#f8fbff);color:#0b1726}
+        header{position:relative;padding:16px clamp(20px,5vw,64px);background:linear-gradient(110deg,#fff,#f6faff 75%,#eaf4ff);box-shadow:0 8px 28px rgba(8,24,43,.09)}
+        header:after{content:"";position:absolute;inset:auto 0 0;height:3px;background:linear-gradient(90deg,#e0202f,#1e90ff 48%,#75ceff)}
+        header h1{letter-spacing:-1.2px;text-shadow:0 2px 16px rgba(30,144,255,.10)}main{max-width:980px;margin:clamp(42px,8vh,84px) auto}
+        .heading{margin-bottom:36px}.heading h2{font-size:clamp(32px,4vw,42px);letter-spacing:-1px}.heading p{color:#52677e}.interface-list{gap:18px}
+        .interface-button{position:relative;min-height:116px;padding:26px 28px;border:1px solid rgba(135,169,204,.55);border-radius:16px;background:linear-gradient(145deg,#fff 0%,#fff 68%,#f2f8ff);box-shadow:0 7px 22px rgba(8,24,43,.055);overflow:hidden;transition:transform .2s,box-shadow .2s,border-color .2s}
+        .interface-button:before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:linear-gradient(180deg,#e0202f,#1e90ff);opacity:.8}
+        .interface-button:after{content:"";position:absolute;width:130px;height:130px;right:-58px;bottom:-78px;border-radius:50%;background:radial-gradient(circle,rgba(30,144,255,.13),transparent 68%);transition:transform .25s}
+        .interface-button:hover{transform:translateY(-4px);border-color:rgba(30,144,255,.7);background:linear-gradient(145deg,#fff,#f1f8ff);box-shadow:0 16px 34px rgba(8,55,105,.12)}
+        .interface-button:hover:after{transform:scale(1.6)}.interface-button:active{transform:translateY(-1px)}
+        .arrow{position:relative;z-index:1;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#eaf4ff;color:#0f6bd1;transition:transform .2s,background .2s}
+        .interface-button:hover .arrow{transform:translateX(4px);background:#d9ebff}footer{color:#71849a}
+        @media(prefers-reduced-motion:reduce){.interface-button,.interface-button:after,.arrow{transition:none}}
+
     </style>
 </head>
 
