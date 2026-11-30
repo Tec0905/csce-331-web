@@ -339,48 +339,53 @@ async function saveOrder(pricedLines, couponCode) {
     }
 }
 
+// The full menu as the kiosk sees it. The chat assistant uses it too.
+async function getKioskMenu(db) {
+    const [menuItems, recipeLines, toppings, popularIds] = await Promise.all([
+        getActiveMenuItems(db),
+        getRecipeLines(db),
+        getToppings(db),
+        getPopularItemIds(db)
+    ]);
+
+    const items = menuItems.map(item => {
+        const recipe = recipeLines.filter(line => {
+            return line.menu_item_id === item.menu_item_id;
+        });
+
+        return {
+            id: item.menu_item_id,
+            name: item.name,
+            category: item.category,
+            price: Number(item.base_price),
+            popular: popularIds.has(item.menu_item_id),
+            ingredients: recipe.map(line => {
+                return line.name.replace(' (brewed)', '');
+            }),
+            includedToppingIds: recipe
+                .filter(line => line.category === 'topping')
+                .map(line => line.inventory_id)
+        };
+    });
+
+    return {
+        items,
+        toppings: toppings.map(({ id, name }) => ({
+            id,
+            name,
+            price: TOPPING_PRICE_CENTS / 100
+        })),
+        sizes: SIZES,
+        sugarLevels: SUGAR_LEVELS,
+        iceLevels: ICE_LEVELS,
+        defaultChoices: DEFAULT_CHOICES,
+        taxRate: TAX_RATE
+    };
+}
+
 router.get('/menu', async (req, res) => {
     try {
-        const [menuItems, recipeLines, toppings, popularIds] = await Promise.all([
-            getActiveMenuItems(pool),
-            getRecipeLines(pool),
-            getToppings(pool),
-            getPopularItemIds(pool)
-        ]);
-
-        const items = menuItems.map(item => {
-            const recipe = recipeLines.filter(line => {
-                return line.menu_item_id === item.menu_item_id;
-            });
-
-            return {
-                id: item.menu_item_id,
-                name: item.name,
-                category: item.category,
-                price: Number(item.base_price),
-                popular: popularIds.has(item.menu_item_id),
-                ingredients: recipe.map(line => {
-                    return line.name.replace(' (brewed)', '');
-                }),
-                includedToppingIds: recipe
-                    .filter(line => line.category === 'topping')
-                    .map(line => line.inventory_id)
-            };
-        });
-
-        res.json({
-            items,
-            toppings: toppings.map(({ id, name }) => ({
-                id,
-                name,
-                price: TOPPING_PRICE_CENTS / 100
-            })),
-            sizes: SIZES,
-            sugarLevels: SUGAR_LEVELS,
-            iceLevels: ICE_LEVELS,
-            defaultChoices: DEFAULT_CHOICES,
-            taxRate: TAX_RATE
-        });
+        res.json(await getKioskMenu(pool));
     } catch (error) {
         console.error('Could not load the kiosk menu:', error);
 
@@ -429,3 +434,4 @@ router.post('/orders', async (req, res) => {
 });
 
 module.exports = router;
+module.exports.getKioskMenu = getKioskMenu;
