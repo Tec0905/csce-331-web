@@ -1,0 +1,53 @@
+:root { color-scheme: light; --red:#ed3727; --text:#252329; --muted:#77737b; --line:#e8e4e3; --surface:#fff; }
+* { box-sizing:border-box; }
+body { margin:0; min-height:100vh; font-family:Arial,Helvetica,sans-serif; background:#f6f6f4; color:var(--text); }
+a { color:inherit; }
+.topbar { background:var(--surface); border-bottom:1px solid var(--line); padding:15px max(24px,calc((100vw - 1050px)/2)); display:flex; justify-content:space-between; align-items:center; }
+.brand { text-decoration:none; font-weight:900; font-size:27px; letter-spacing:-1px; }
+.brand span { color:var(--red); }
+.back-link { font-weight:600; color:#555; text-decoration:none; }
+.back-link:hover { color:var(--red); }
+.container { max-width:1050px; padding:42px 24px 64px; margin:0 auto; }
+.eyebrow,.section-label { font-size:.77rem; font-weight:800; letter-spacing:.12em; color:var(--red); }
+h1 { font-size:clamp(1.8rem,4vw,2.8rem); letter-spacing:-.04em; margin:10px 0; }
+.intro { color:#655f65; max-width:610px; line-height:1.5; }
+.search-row { margin-top:26px; display:flex; gap:10px; max-width:620px; }
+.search-row input { flex:1; min-width:0; min-height:49px; border:1px solid #d2ced0; border-radius:11px; font-size:1rem; padding:12px 15px; background:#fff; }
+.search-row button,.kiosk-link { border:0; border-radius:11px; background:var(--red); color:#fff; padding:13px 20px; font-weight:700; cursor:pointer; }
+.search-row button:hover,.kiosk-link:hover { background:#cf2a1e; }
+.search-row button:disabled { cursor:wait; opacity:.65; }
+.toolbar { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:56px; }
+#status { color:var(--muted); font-size:.91rem; }
+#error { color:#9c1d1d; background:#ffe9e6; padding:13px 16px; border:1px solid #ffaaa4; border-radius:10px; }
+.unit-toggle { border:1px solid #d8d4d5; background:white; border-radius:8px; font-weight:700; padding:8px 12px; cursor:pointer; }
+.unit-toggle:hover { border-color:var(--red); }
+.current-grid { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:18px; }
+.panel { background:var(--surface); border-radius:17px; border:1px solid var(--line); padding:26px; box-shadow:0 4px 15px #1a121208; }
+.current-panel h2 { margin:12px 0 3px; font-size:1.5rem; }
+.condition { color:var(--muted); margin:0; }
+.temperature-row { display:flex; gap:13px; align-items:center; margin:18px 0 24px; }
+.temperature-row strong { font-size:4.1rem; letter-spacing:-.07em; }
+.weather-icon { font-size:3.8rem; }
+.stats { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.stats div { background:#f7f5f4; padding:12px 14px; border-radius:10px; display:flex; flex-direction:column; gap:6px; }
+.stats span { font-size:.85rem; color:#6d6870; }
+.stats b { font-size:1.03rem; }
+.suggestion-panel { background:linear-gradient(145deg,#fff,#fff4ef); }
+.tea-icon { font-size:4.2rem; padding:25px 0 10px; }
+.suggestion-panel h2 { font-size:1.7rem; margin:0 0 8px; }
+.suggestion-panel p { color:#655c63; line-height:1.55; }
+.kiosk-link { display:inline-block; text-decoration:none; margin:10px 0 8px; }
+.suggestion-panel .footnote { font-size:.8rem; margin-top:12px; }
+.forecast-section h2 { font-size:1.42rem; margin:28px 0 14px; }
+.forecast-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+.forecast-card { padding:20px; background:white; border-radius:14px; border:1px solid var(--line); }
+.forecast-card .day { font-weight:800; }
+.forecast-card .forecast-icon { display:block; font-size:2.2rem; margin:12px 0 8px; }
+.forecast-card .desc { color:#6d6870; margin:5px 0; }
+.forecast-card .high-low { font-weight:800; font-size:1.1rem; }
+.forecast-card .rain { font-size:.88rem; color:#6d6870; }
+.source { font-size:.8rem; color:#7d7779; padding-top:12px; }
+.sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+:focus-visible { outline:3px solid #e0882b; outline-offset:2px; }
+@media (max-width:760px) { .current-grid { grid-template-columns:1fr; } .container { padding-top:30px; } }
+@media (max-width:560px) { .search-row { flex-direction:column; } .forecast-grid { grid-template-columns:1fr; } .stats { gap:9px; } .temperature-row strong { font-size:3.5rem; } }

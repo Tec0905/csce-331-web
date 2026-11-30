@@ -153,6 +153,12 @@ app.get('/kiosk.html', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'kiosk.html'));
 });
 
+// Weather feature (P3SM-22/23/24); both endpoints require Google login.
+app.use('/api/weather', requireAuth, require('./routes/weather'));
+app.get('/weather.html', requireAuth, (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'weather.html'));
+});
+
 // Static files (CSS, JS, images, etc.)
 // Keep this AFTER the protected page routes.
 app.use(express.static(path.join(__dirname, 'public')));
