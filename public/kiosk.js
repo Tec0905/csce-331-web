@@ -632,6 +632,9 @@ async function loadMenu() {
     renderCategories();
     renderMenu();
     renderOrder();
+    document.dispatchEvent(new CustomEvent('kiosk:menu-ready', {
+        detail: { items: shop.items }
+    }));
 }
 
 document.getElementById("customizer-form").addEventListener("submit", event => {
@@ -689,6 +692,14 @@ checkout.addEventListener("click", async () => {
 // Winning, losing, or expiring a coupon changes the totals.
 SlotMachine.onChange(() => {
     if (shop) renderOrder();
+});
+
+// The optional weather feature can open the normal drink customizer without
+// changing the existing checkout/cart handling.
+document.addEventListener('kiosk:weather-customize', event => {
+    if (!shop || isPlacingOrder) return;
+    const item = shop.items.find(option => option.id === event.detail?.itemId);
+    if (item) openCustomizer(item);
 });
 
 loadMenu();
