@@ -1,6 +1,7 @@
 const express = require('express');
 const pool = require('../db');
 const coupons = require('./coupons');
+const inventoryUsage = require('./inventory-usage');
 
 const router = express.Router();
 
@@ -264,34 +265,13 @@ async function insertOrderLine(client, orderId, line) {
     );
 }
 
-// Subtracts the drink's recipe and extra toppings, never going below 0.
-async function subtractInventory(client, line) {
-    await client.query(
-        `UPDATE inventory i
-         SET quantity_on_hand =
-             GREATEST(i.quantity_on_hand - mii.quantity_used * $1, 0)
-         FROM menu_item_ingredients mii
-         WHERE mii.inventory_id = i.inventory_id
-           AND mii.menu_item_id = $2`,
-        [line.quantity, line.menuItemId]
-    );
-
-    for (const topping of line.extraToppings) {
-        await client.query(
-            `UPDATE inventory
-             SET quantity_on_hand = GREATEST(quantity_on_hand - $1, 0)
-             WHERE inventory_id = $2`,
-            [topping.portion * line.quantity, topping.id]
-        );
-    }
-}
-
 // All of an order is saved, or none of it is, coupon included.
 async function saveOrder(pricedLines, couponCode) {
     const client = await pool.connect();
     let stage = 'starting transaction';
 
     try {
+        await inventoryUsage.ensureTables();
         await client.query('BEGIN');
 
         const coupon = couponCode
@@ -304,10 +284,11 @@ async function saveOrder(pricedLines, couponCode) {
         for (const line of pricedLines) {
             stage = 'inserting order item';
             await insertOrderLine(client, orderId, line);
-
-            stage = 'updating inventory';
-            await subtractInventory(client, line);
         }
+
+        // Ingredients are used up later, when the kitchen finishes the order.
+        stage = 'recording pending inventory';
+        await inventoryUsage.recordPending(client, orderId, pricedLines);
 
         if (coupon) {
             await coupons.markRedeemed(client, coupon, orderId, totals.discountCents);
