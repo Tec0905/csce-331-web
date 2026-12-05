@@ -17,6 +17,8 @@ const ICE_POSITIONS = [
 let shop = null;
 
 let activeCategory = POPULAR_CATEGORY;
+let searchQuery = "";
+let paymentMethod = "card";
 const order = new Map();
 
 // The drink and choices currently open in the customizer.
@@ -69,13 +71,15 @@ function restoreOrder() {
                 choices &&
                 Array.isArray(choices.toppings) &&
                 findOption(shop.sizes, choices.size) &&
-                findOption(shop.sugarLevels, choices.sugar) &&
+                findOption(getSugarOptions(), choices.sugar) &&
                 findOption(shop.iceLevels, choices.ice) &&
                 choices.toppings.every(id => findOption(shop.toppings, id)) &&
                 Number.isInteger(quantity) &&
                 quantity > 0;
 
             if (!valid) return;
+
+            choices.temp = choices.temp === "Hot" ? "Hot" : "Cold";
 
             order.set(getOrderKey(item, choices), {
                 item,
@@ -103,7 +107,19 @@ function describeRecipe(item) {
 
 // "toppings" holds only the extras; included toppings come with the drink.
 function getDefaultCustomization() {
-    return { ...shop.defaultChoices, toppings: [] };
+    return { ...shop.defaultChoices, temp: "Cold", toppings: [] };
+}
+
+// "Extra" sugar is added on the kiosk after the server's own levels.
+function getSugarOptions() {
+    return shop.sugarLevels.some(level => level.id === "Extra")
+        ? shop.sugarLevels
+        : [...shop.sugarLevels, { id: "Extra", label: "Extra" }];
+}
+
+function getNoIceId() {
+    const level = shop.iceLevels.find(option => /^no/i.test(option.label));
+    return level ? level.id : null;
 }
 
 function getUnitPrice(item, choices) {
@@ -122,9 +138,11 @@ function describeCustomization(choices) {
     });
 
     return [
+        choices.temp,
         findOption(shop.sizes, choices.size).label,
-        findOption(shop.sugarLevels, choices.sugar).label + " sugar",
-        findOption(shop.iceLevels, choices.ice).label,
+        findOption(getSugarOptions(), choices.sugar).label + " sugar",
+        ...(choices.temp === "Cold"
+            ? [findOption(shop.iceLevels, choices.ice).label] : []),
         ...toppingNames
     ].join(" · ");
 }
@@ -133,6 +151,7 @@ function describeCustomization(choices) {
 function getOrderKey(item, choices) {
     return [
         item.id,
+        choices.temp,
         choices.size,
         choices.sugar,
         choices.ice,
@@ -152,7 +171,7 @@ function createCupSvg(item, choices) {
         .join("");
 
     const cubes = ICE_POSITIONS
-        .slice(0, ICE_CUBE_COUNTS[choices.ice])
+        .slice(0, choices.temp === "Hot" ? 0 : ICE_CUBE_COUNTS[choices.ice])
         .map(([x, y]) => {
             return `<rect class="cup-ice" x="${x}" y="${y}" width="14" height="14" rx="3"/>`;
         })
@@ -184,7 +203,7 @@ function renderCategories() {
         const button = document.createElement("button");
         button.type = "button";
         button.className =
-            "category" + (activeCategory === category ? " active" : "");
+            "category" + (!searchQuery && activeCategory === category ? " active" : "");
         button.textContent = category;
         button.setAttribute(
             "aria-pressed",
@@ -193,6 +212,8 @@ function renderCategories() {
 
         button.addEventListener("click", () => {
             activeCategory = category;
+            searchQuery = "";
+            document.getElementById("menu-search").value = "";
             renderCategories();
             renderMenu();
         });
@@ -202,16 +223,30 @@ function renderCategories() {
 }
 
 function renderMenu() {
-    const items = activeCategory === POPULAR_CATEGORY
-        ? shop.items.filter(item => item.popular)
-        : shop.items.filter(item => item.category === activeCategory);
+    const query = searchQuery.trim().toLowerCase();
+    const items = query
+        ? shop.items.filter(item => item.name.toLowerCase().includes(query))
+        : activeCategory === POPULAR_CATEGORY
+            ? shop.items.filter(item => item.popular)
+            : shop.items.filter(item => item.category === activeCategory);
 
-    document.getElementById("menu-title").textContent =
-        activeCategory === POPULAR_CATEGORY
+    document.getElementById("menu-title").textContent = query
+        ? "Search results"
+        : activeCategory === POPULAR_CATEGORY
             ? "Popular Drinks"
             : activeCategory;
 
     menuGrid.innerHTML = "";
+
+    if (items.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "menu-message";
+        empty.textContent = query
+            ? 'No drinks match "' + searchQuery.trim() + '".'
+            : "No drinks in this category.";
+        menuGrid.appendChild(empty);
+        return;
+    }
 
     items.forEach(item => {
         const card = document.createElement("article");
@@ -347,6 +382,22 @@ function renderCustomizerOptions(item) {
 
     customizerOptions.append(
         createChoiceGroup({
+            legend: "Temperature",
+            type: "radio",
+            name: "temp",
+            options: [{ id: "Hot", label: "Hot" }, { id: "Cold", label: "Cold" }],
+            isChecked: option => option.id === customization.temp,
+            onChange: option => {
+                customization.temp = option.id;
+                customization.ice = option.id === "Hot"
+                    ? (getNoIceId() || customization.ice)
+                    : shop.defaultChoices.ice;
+                renderCustomizerOptions(item);
+                customizerOptions
+                    .querySelector('input[name="temp"]:checked').focus();
+            }
+        }),
+        createChoiceGroup({
             legend: "Size",
             type: "radio",
             name: "size",
@@ -360,13 +411,13 @@ function renderCustomizerOptions(item) {
             legend: "Sugar level",
             type: "radio",
             name: "sugar",
-            options: shop.sugarLevels,
+            options: getSugarOptions(),
             isChecked: level => level.id === customization.sugar,
             onChange: level => {
                 customization.sugar = level.id;
             }
         }),
-        createChoiceGroup({
+        ...(customization.temp === "Cold" ? [createChoiceGroup({
             legend: "Ice level",
             type: "radio",
             name: "ice",
@@ -375,7 +426,7 @@ function renderCustomizerOptions(item) {
             onChange: level => {
                 customization.ice = level.id;
             }
-        }),
+        })] : []),
         createChoiceGroup({
             legend: "Add toppings",
             type: "checkbox",
@@ -413,6 +464,7 @@ function openCustomizer(item) {
 }
 
 function addToOrder(item, choices) {
+    choices = { temp: "Cold", ...choices };
     const key = getOrderKey(item, choices);
     const current = order.get(key);
 
@@ -576,10 +628,11 @@ function getOrderRequest() {
         size: choices.size,
         sugar: choices.sugar,
         ice: choices.ice,
+        temperature: choices.temp.toLowerCase(),
         toppingIds: choices.toppings
     }));
 
-    return { items, couponCode: SlotMachine.getCouponCode() };
+    return { items, paymentMethod, couponCode: SlotMachine.getCouponCode() };
 }
 
 async function submitOrder() {
@@ -656,6 +709,21 @@ document.getElementById("clear-order").addEventListener("click", () => {
     showNotice("Order cleared");
 });
 
+document.getElementById("menu-search").addEventListener("input", event => {
+    if (!shop) return;
+    searchQuery = event.target.value;
+    renderCategories();
+    renderMenu();
+});
+
+function setPayment(method) {
+    paymentMethod = method;
+    document.getElementById("pay-card").setAttribute("aria-pressed", String(method === "card"));
+    document.getElementById("pay-cash").setAttribute("aria-pressed", String(method === "cash"));
+}
+document.getElementById("pay-card").addEventListener("click", () => setPayment("card"));
+document.getElementById("pay-cash").addEventListener("click", () => setPayment("cash"));
+
 checkout.addEventListener("click", async () => {
     if (order.size === 0 || isPlacingOrder) return;
 
@@ -670,7 +738,8 @@ checkout.addEventListener("click", async () => {
         order.clear();
         SlotMachine.finishOrder();
         showNotice(
-            "Order #" + result.orderId + " placed. Total: $" + result.total + "." + saved,
+            "Order #" + result.orderId + " placed. Total: $" + result.total + "." + saved +
+                (paymentMethod === "cash" ? " Please pay cash at the counter." : ""),
             ORDER_PLACED_NOTICE_MS
         );
     } catch (error) {

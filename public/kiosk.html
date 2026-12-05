@@ -105,6 +105,10 @@
                 <p class="kiosk-weather-attribution">Forecast data: Open-Meteo · Suggestions use available menu drinks.</p>
             </section>
 
+            <input class="menu-search" id="menu-search" type="search"
+                   placeholder="Search drinks" aria-label="Search drinks"
+                   autocomplete="off">
+
             <nav class="categories" id="categories"
                  aria-label="Menu categories"></nav>
 
@@ -147,6 +151,13 @@
                 </div>
 
                 <div class="slot-promo" id="slot-promo"></div>
+
+                <div class="payment" role="group" aria-label="Payment method">
+                    <button class="pay-option" id="pay-card" type="button"
+                            aria-pressed="true">Card</button>
+                    <button class="pay-option" id="pay-cash" type="button"
+                            aria-pressed="false">Cash</button>
+                </div>
 
                 <button class="checkout-button" id="checkout"
                         type="button" disabled>
