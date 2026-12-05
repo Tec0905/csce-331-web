@@ -62,6 +62,7 @@ router.get('/orders', async (req, res) => {
                    oi.quantity,
                    oi.size,
                    oi.sugar_level,
+                   oi.extra_sugar,
                    oi.ice_level,
                    COALESCE(m.name, 'Item #' || oi.menu_item_id::text)
                        AS item_name
@@ -89,6 +90,7 @@ router.get('/orders', async (req, res) => {
                 quantity: Number(row.quantity),
                 size: row.size,
                 sugarLevel: row.sugar_level,
+                extraSugar: row.extra_sugar === true,
                 iceLevel: row.ice_level
             });
         }
