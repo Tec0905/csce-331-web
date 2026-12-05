@@ -130,8 +130,14 @@ function mountKioskWeather() {
                 signal: request.signal,
                 headers: { Accept: 'application/json' }
             });
-            const data = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(data.message || 'Weather unavailable.');
+            let data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                if (response.status >= 500 && window.WeatherBrowserFallback) {
+                    data = await window.WeatherBrowserFallback.getWeatherDirect(city, request.signal);
+                } else {
+                    throw new Error(data.message || 'Weather unavailable.');
+                }
+            }
             if (!data.current || !Number.isFinite(data.current.temperatureF)) {
                 throw new Error('Weather information is incomplete.');
             }

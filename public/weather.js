@@ -98,8 +98,14 @@ async function loadWeather(city) {
             signal: request.signal,
             headers: { Accept: 'application/json' }
         });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.message || 'Unable to load weather.');
+        let data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            if (response.status >= 500 && window.WeatherBrowserFallback) {
+                data = await window.WeatherBrowserFallback.getWeatherDirect(city, request.signal);
+            } else {
+                throw new Error(data.message || 'Unable to load weather.');
+            }
+        }
         currentData = data;
         render();
         $('status').textContent = `Showing conditions for ${data.location.city}.`;
