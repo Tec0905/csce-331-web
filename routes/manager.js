@@ -1,7 +1,7 @@
 const express = require('express');
 const pool = require('../db');
 const inventoryUsage = require('./inventory-usage');
-const { USED_FILTER } = inventoryUsage;
+const { USED_FILTER, sugarFactorSql } = inventoryUsage;
  
 const router = express.Router();
  
@@ -438,10 +438,12 @@ async function loadInventory() {
                 COALESCE(usage.used, 0) AS recent_use
          FROM inventory i
          LEFT JOIN (
-             SELECT mii.inventory_id, SUM(oi.quantity * mii.quantity_used) AS used
+             SELECT mii.inventory_id,
+                    SUM(oi.quantity * mii.quantity_used * ${sugarFactorSql('inv', 'oi')}) AS used
              FROM orders o
              JOIN order_items oi ON oi.order_id = o.order_id
              JOIN menu_item_ingredients mii ON mii.menu_item_id = oi.menu_item_id
+             JOIN inventory inv ON inv.inventory_id = mii.inventory_id
              WHERE o.order_time >= NOW() - ($1 || ' days')::interval
                AND LOWER(COALESCE(o.status, '')) <> ALL($2::text[])
                AND ${USED_FILTER}
@@ -643,7 +645,7 @@ router.get('/reports/product-usage', handle(async (req, res) => {
  
     const result = await pool.query(
         `SELECT i.inventory_id, i.name, i.category, i.unit,
-                SUM(oi.quantity * mii.quantity_used) AS used
+                SUM(oi.quantity * mii.quantity_used * ${sugarFactorSql('i', 'oi')}) AS used
          FROM orders o
          JOIN order_items oi ON oi.order_id = o.order_id
          JOIN menu_item_ingredients mii ON mii.menu_item_id = oi.menu_item_id
