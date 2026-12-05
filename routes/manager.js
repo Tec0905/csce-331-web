@@ -442,7 +442,6 @@ async function loadInventory() {
              FROM orders o
              JOIN order_items oi ON oi.order_id = o.order_id
              JOIN menu_item_ingredients mii ON mii.menu_item_id = oi.menu_item_id
-             LEFT JOIN order_inventory_hold h ON h.order_id = o.order_id
              WHERE o.order_time >= NOW() - ($1 || ' days')::interval
                AND LOWER(COALESCE(o.status, '')) <> ALL($2::text[])
                AND ${USED_FILTER}
@@ -649,7 +648,6 @@ router.get('/reports/product-usage', handle(async (req, res) => {
          JOIN order_items oi ON oi.order_id = o.order_id
          JOIN menu_item_ingredients mii ON mii.menu_item_id = oi.menu_item_id
          JOIN inventory i ON i.inventory_id = mii.inventory_id
-         LEFT JOIN order_inventory_hold h ON h.order_id = o.order_id
          WHERE ${ORDER_FILTER} AND ${USED_FILTER}
          GROUP BY i.inventory_id, i.name, i.category, i.unit
          ORDER BY i.category, used DESC`,

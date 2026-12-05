@@ -33,7 +33,8 @@ function formatOptions(item) {
     if (item.size) {
         details.push({ M: 'Medium', L: 'Large' }[item.size] || item.size);
     }
-    if (item.sugarLevel) details.push(item.sugarLevel + ' sugar');
+    if (item.extraSugar) details.push('Extra sugar');
+    else if (item.sugarLevel) details.push(item.sugarLevel + ' sugar');
     if (item.iceLevel) {
         details.push({ none: 'No ice', less: 'Less ice', regular: 'Regular ice' }[item.iceLevel]
             || item.iceLevel + ' ice');

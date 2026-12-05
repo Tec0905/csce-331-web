@@ -7,13 +7,16 @@ const pool = require('../db');
 const DEDUCT_WHEN = 'ready';
 
 // Reports and restock estimates only count an order once its ingredients were
-// actually used. Orders placed before this feature have no hold row, so they
-// were already deducted at checkout and still count. Needs the alias "h":
-//   LEFT JOIN order_inventory_hold h ON h.order_id = o.order_id
-const USED_FILTER = '(h.order_id IS NULL OR h.deducted_at IS NOT NULL)';
+// actually used, so an order still waiting in kitchen_inventory_pending is left
+// out. Orders placed before this feature have no pending row and still count.
+// Needs the orders alias "o".
+const USED_FILTER = `NOT EXISTS (
+    SELECT 1 FROM kitchen_inventory_pending p WHERE p.order_id = o.order_id
+)`;
 
-// order_inventory_hold: one row per new order, deducted_at stays NULL until the
-//   kitchen finishes it. Claiming that row is what makes a deduction happen once.
+// kitchen_inventory_pending: one row per new order, owed to inventory. The kitchen
+//   deletes it when it deducts, and only the call that deletes it deducts.
+// kitchen_inventory_deductions: one row per order already deducted (a record).
 // order_extra_toppings: extras are chosen per drink at checkout but the order
 //   tables don't store them, so the amounts are kept here for the kitchen step.
 let tablesReady;
@@ -21,9 +24,14 @@ function ensureTables() {
     if (!tablesReady) {
         tablesReady = (async () => {
             await pool.query(`
-                CREATE TABLE IF NOT EXISTS order_inventory_hold (
+                CREATE TABLE IF NOT EXISTS kitchen_inventory_pending (
                     order_id BIGINT PRIMARY KEY REFERENCES orders(order_id) ON DELETE CASCADE,
-                    deducted_at TIMESTAMPTZ
+                    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                )`);
+            await pool.query(`
+                CREATE TABLE IF NOT EXISTS kitchen_inventory_deductions (
+                    order_id BIGINT PRIMARY KEY REFERENCES orders(order_id) ON DELETE CASCADE,
+                    deducted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
                 )`);
             await pool.query(`
                 CREATE TABLE IF NOT EXISTS order_extra_toppings (
@@ -42,7 +50,7 @@ function ensureTables() {
 // Called inside the checkout transaction, so it is saved with the order.
 async function recordPending(client, orderId, pricedLines) {
     await client.query(
-        'INSERT INTO order_inventory_hold (order_id) VALUES ($1)',
+        'INSERT INTO kitchen_inventory_pending (order_id) VALUES ($1)',
         [orderId]
     );
 
@@ -58,16 +66,20 @@ async function recordPending(client, orderId, pricedLines) {
 }
 
 // Called inside the kitchen's status transaction. Returns true if it deducted.
-// Safe to call twice: only the first call finds an unclaimed hold row.
+// Safe to call twice: only the first call finds the pending row to delete.
 async function deductForOrder(client, orderId) {
     const claimed = await client.query(
-        `UPDATE order_inventory_hold SET deducted_at = NOW()
-         WHERE order_id = $1 AND deducted_at IS NULL
-         RETURNING order_id`,
+        'DELETE FROM kitchen_inventory_pending WHERE order_id = $1 RETURNING order_id',
         [orderId]
     );
 
     if (claimed.rowCount === 0) return false;
+
+    await client.query(
+        `INSERT INTO kitchen_inventory_deductions (order_id) VALUES ($1)
+         ON CONFLICT (order_id) DO NOTHING`,
+        [orderId]
+    );
 
     await client.query(
         `UPDATE inventory i

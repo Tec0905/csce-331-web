@@ -31,7 +31,7 @@ const SIZES = [
     { id: 'L', label: 'Large', detail: '24 oz', upcharge: LARGE_UPCHARGE_CENTS / 100 }
 ];
 
-const SUGAR_LEVELS = ['0%', '25%', '50%', '75%', '100%', 'Extra'].map(level => ({
+const SUGAR_LEVELS = ['0%', '25%', '50%', '75%', '100%'].map(level => ({
     id: level,
     label: level
 }));
@@ -41,6 +41,10 @@ const ICE_LEVELS = [
     { id: 'less', label: 'Less ice' },
     { id: 'regular', label: 'Regular ice' }
 ];
+
+// The pages send "Extra" as a sugar choice. It is stored as 100% sugar with the
+// extra_sugar flag on, because order_items only allows the five levels above.
+const EXTRA_SUGAR = 'Extra';
 
 const DEFAULT_CHOICES = { size: 'M', sugar: '100%', ice: 'regular' };
 
@@ -126,7 +130,8 @@ async function getPopularItemIds(db) {
 function validateLine(line) {
     const validChoices =
         SIZES.some(size => size.id === line.size) &&
-        SUGAR_LEVELS.some(level => level.id === line.sugar) &&
+        (line.sugar === EXTRA_SUGAR ||
+            SUGAR_LEVELS.some(level => level.id === line.sugar)) &&
         ICE_LEVELS.some(level => level.id === line.ice);
 
     const validQuantity =
@@ -209,7 +214,10 @@ function priceOrder(lines, menuItems, toppings, recipeLines) {
             (line.size === 'L' ? LARGE_UPCHARGE_CENTS : 0) +
             extraToppings.length * TOPPING_PRICE_CENTS;
 
-        return { ...line, extraToppings, unitPriceCents };
+        const extraSugar = line.sugar === EXTRA_SUGAR;
+        const sugarLevel = extraSugar ? '100%' : line.sugar;
+
+        return { ...line, extraToppings, unitPriceCents, sugarLevel, extraSugar };
     });
 }
 
@@ -258,16 +266,17 @@ async function insertOrderLine(client, orderId, line) {
     await client.query(
         `INSERT INTO order_items
              (order_id, menu_item_id, quantity, size, sugar_level, ice_level,
-              unit_price)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+              unit_price, extra_sugar)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
         [
             orderId,
             line.menuItemId,
             line.quantity,
             line.size,
-            line.sugar,
+            line.sugarLevel,
             line.ice,
-            toDollars(line.unitPriceCents)
+            toDollars(line.unitPriceCents),
+            line.extraSugar
         ]
     );
 }
