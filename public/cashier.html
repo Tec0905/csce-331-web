@@ -27,13 +27,18 @@
 
     <div class="register">
         <section class="menu-pane" aria-label="Menu">
+            <input class="menu-search" id="menu-search" type="search"
+                   placeholder="Search drinks" aria-label="Search drinks"
+                   autocomplete="off">
             <nav class="categories" id="categories"
                  aria-label="Menu categories"></nav>
             <div class="menu-grid" id="menu-grid"></div>
         </section>
 
-        <section class="options-pane" id="options-pane"
-                 aria-label="Customize selected drink"></section>
+        <div class="modal" id="options-modal" hidden>
+            <section class="options-pane" id="options-pane" role="dialog"
+                     aria-modal="true" aria-label="Customize selected drink"></section>
+        </div>
 
         <aside class="ticket" aria-label="Current order">
             <div class="ticket-title">
@@ -56,6 +61,13 @@
                 <div class="summary-line total">
                     <span>Total</span>
                     <span id="total">$0.00</span>
+                </div>
+
+                <div class="payment" role="group" aria-label="Payment method">
+                    <button class="pay-option" id="pay-card" type="button"
+                            aria-pressed="true">Card</button>
+                    <button class="pay-option" id="pay-cash" type="button"
+                            aria-pressed="false">Cash</button>
                 </div>
 
                 <div class="ticket-actions">

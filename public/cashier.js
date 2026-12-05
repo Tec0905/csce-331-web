@@ -12,6 +12,9 @@ const state = {
     lines: [],
     selectedUid: null,
     nextUid: 1,
+    query: '',
+    payment: 'card',
+    optionsOpen: false,
     submitting: false
 };
 
@@ -22,6 +25,7 @@ const optionsPaneEl = el('options-pane');
 const ticketLinesEl = el('ticket-lines');
 const submitButton = el('submit-order');
 const noticeEl = el('notice');
+const modalEl = el('options-modal');
 
 let noticeTimer = null;
 
@@ -74,8 +78,20 @@ function totals() {
 
 /* ---------- Ticket ---------- */
 
+function sugarLevels() {
+    const levels = state.menu.sugarLevels;
+    return levels.some(level => level.id === 'Extra')
+        ? levels
+        : [...levels, { id: 'Extra', label: 'Extra' }];
+}
+
+function noIceId() {
+    const level = state.menu.iceLevels.find(l => /^no/i.test(l.label));
+    return level ? level.id : null;
+}
+
 function lineKey(line) {
-    return [line.item.id, line.size, line.sugar, line.ice,
+    return [line.item.id, line.temp, line.size, line.sugar, line.ice,
         [...line.extras].sort().join(',')].join('|');
 }
 
@@ -91,6 +107,7 @@ function addDrink(item) {
         size: defaults.size,
         sugar: defaults.sugar,
         ice: defaults.ice,
+        temp: 'Cold',
         extras: [],
         qty: 1
     };
@@ -106,6 +123,7 @@ function addDrink(item) {
         state.selectedUid = fresh.uid;
     }
 
+    state.optionsOpen = true;
     renderTicket();
     renderOptions();
 }
@@ -124,6 +142,7 @@ function changeQty(line, delta) {
 
 function removeLine(line) {
     state.lines = state.lines.filter(other => other !== line);
+    state.optionsOpen = false;
 
     if (state.selectedUid === line.uid) {
         state.selectedUid = state.lines.length
@@ -137,17 +156,18 @@ function removeLine(line) {
 
 function clearOrder() {
     state.lines = [];
+    state.optionsOpen = false;
     state.selectedUid = null;
     renderTicket();
     renderOptions();
 }
 
 function choiceSummary(line) {
-    const parts = [
-        sizeInfo(line.size).label,
-        line.sugar + ' sugar',
-        state.menu.iceLevels.find(level => level.id === line.ice).label
-    ];
+    const parts = [line.temp, sizeInfo(line.size).label, line.sugar + ' sugar'];
+
+    if (line.temp === 'Cold') {
+        parts.push(state.menu.iceLevels.find(level => level.id === line.ice).label);
+    }
 
     line.extras.forEach(id => {
         const topping = state.menu.toppings.find(option => option.id === id);
@@ -173,6 +193,7 @@ function renderTicket() {
 
         const select = () => {
             state.selectedUid = line.uid;
+            state.optionsOpen = true;
             renderTicket();
             renderOptions();
         };
@@ -254,11 +275,8 @@ function renderOptions() {
     optionsPaneEl.replaceChildren();
     const line = selectedLine();
 
-    if (!line) {
-        optionsPaneEl.append(make('div', 'options-empty',
-            'Select a drink on the order to change its size, sugar, ice, or toppings.'));
-        return;
-    }
+    modalEl.hidden = !(line && state.optionsOpen);
+    if (modalEl.hidden) return;
 
     const update = change => {
         change();
@@ -271,6 +289,16 @@ function renderOptions() {
     optionsPaneEl.append(
         make('h2', 'options-heading', line.item.name),
 
+        optionGroup('Temperature', ['Hot', 'Cold'].map(temp => optionButton(
+            temp, '', line.temp === temp, false,
+            () => update(() => {
+                line.temp = temp;
+                line.ice = temp === 'Hot'
+                    ? (noIceId() || line.ice)
+                    : menu.defaultChoices.ice;
+            })
+        ))),
+
         optionGroup('Size', menu.sizes.map(size => optionButton(
             size.label,
             size.detail + (size.upcharge ? ' · +' + money(toCents(size.upcharge)) : ''),
@@ -278,15 +306,15 @@ function renderOptions() {
             () => update(() => { line.size = size.id; })
         ))),
 
-        optionGroup('Sugar', menu.sugarLevels.map(level => optionButton(
+        optionGroup('Sugar', sugarLevels().map(level => optionButton(
             level.label, '', line.sugar === level.id, false,
             () => update(() => { line.sugar = level.id; })
         ))),
 
-        optionGroup('Ice', menu.iceLevels.map(level => optionButton(
+        ...(line.temp === 'Cold' ? [optionGroup('Ice', menu.iceLevels.map(level => optionButton(
             level.label, '', line.ice === level.id, false,
             () => update(() => { line.ice = level.id; })
-        ))),
+        )))] : []),
 
         optionGroup('Toppings', menu.toppings.map(topping => {
             const included = line.item.includedToppingIds.includes(topping.id);
@@ -305,6 +333,16 @@ function renderOptions() {
             );
         }))
     );
+
+    const done = make('button', 'options-done', 'Done');
+    done.type = 'button';
+    done.addEventListener('click', closeOptions);
+    optionsPaneEl.append(done);
+}
+
+function closeOptions() {
+    state.optionsOpen = false;
+    renderOptions();
 }
 
 /* ---------- Menu ---------- */
@@ -319,15 +357,32 @@ function categoryColor(name) {
     return CATEGORY_COLORS[(index < 0 ? 0 : index) % CATEGORY_COLORS.length];
 }
 
+function drinkThumb(item, color) {
+    const placeholder = make('span', 'drink-thumb placeholder', item.name.charAt(0));
+    placeholder.style.background = color;
+
+    const url = item.image || item.imageUrl || item.img;
+    if (!url) return placeholder;
+
+    const img = make('img', 'drink-thumb');
+    img.src = url;
+    img.alt = '';
+    img.loading = 'lazy';
+    img.addEventListener('error', () => img.replaceWith(placeholder));
+    return img;
+}
+
 function renderCategories() {
     categoriesEl.replaceChildren();
 
     categoryNames().forEach(name => {
         const button = make('button', 'category', name);
         button.type = 'button';
-        button.classList.toggle('active', name === state.category);
+        button.classList.toggle('active', !state.query && name === state.category);
         button.addEventListener('click', () => {
             state.category = name;
+            state.query = '';
+            el('menu-search').value = '';
             renderCategories();
             renderMenu();
         });
@@ -338,20 +393,25 @@ function renderCategories() {
 function renderMenu() {
     menuGridEl.replaceChildren();
 
+    const query = state.query.trim().toLowerCase();
     const items = state.menu.items.filter(item => {
+        if (query) return item.name.toLowerCase().includes(query);
         return state.category === POPULAR ? item.popular : item.category === state.category;
     });
 
     if (items.length === 0) {
-        menuGridEl.append(make('div', 'menu-message', 'No drinks in this category.'));
+        menuGridEl.append(make('div', 'menu-message',
+            query ? 'No drinks match "' + state.query.trim() + '".' : 'No drinks in this category.'));
         return;
     }
 
     items.forEach(item => {
         const button = make('button', 'drink-button');
         button.type = 'button';
-        button.style.setProperty('--category-color', categoryColor(item.category));
+        const color = categoryColor(item.category);
+        button.style.setProperty('--category-color', color);
         button.append(
+            drinkThumb(item, color),
             make('span', 'drink-name', item.name),
             make('span', 'drink-price', money(toCents(item.price)))
         );
@@ -370,12 +430,14 @@ async function submitOrder() {
     submitButton.textContent = 'Submitting…';
 
     const body = {
+        paymentMethod: state.payment,
         items: state.lines.map(line => ({
             menuItemId: line.item.id,
             quantity: line.qty,
             size: line.size,
             sugar: line.sugar,
-            ice: line.ice,
+            ice: line.temp === 'Hot' ? (noIceId() || line.ice) : line.ice,
+            temperature: line.temp.toLowerCase(),
             toppingIds: line.extras
         }))
     };
@@ -393,7 +455,8 @@ async function submitOrder() {
         }
 
         clearOrder();
-        showNotice('Order #' + data.orderId + ' submitted · ' + money(toCents(data.total)));
+        showNotice('Order #' + data.orderId + ' submitted · ' + money(toCents(data.total)) +
+            ' · ' + (state.payment === 'cash' ? 'Cash' : 'Card'));
     } catch (error) {
         showNotice(error.message + ' The order is still here. Try again.', true);
     } finally {
@@ -447,6 +510,28 @@ el('clear-order').addEventListener('click', () => {
     if (state.menu) clearOrder();
 });
 submitButton.addEventListener('click', submitOrder);
+
+el('menu-search').addEventListener('input', event => {
+    if (!state.menu) return;
+    state.query = event.target.value;
+    renderCategories();
+    renderMenu();
+});
+
+function setPayment(method) {
+    state.payment = method;
+    el('pay-card').setAttribute('aria-pressed', String(method === 'card'));
+    el('pay-cash').setAttribute('aria-pressed', String(method === 'cash'));
+}
+el('pay-card').addEventListener('click', () => setPayment('card'));
+el('pay-cash').addEventListener('click', () => setPayment('cash'));
+
+modalEl.addEventListener('click', event => {
+    if (event.target === modalEl) closeOptions();
+});
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && state.optionsOpen) closeOptions();
+});
 
 tickClock();
 setInterval(tickClock, 15000);
