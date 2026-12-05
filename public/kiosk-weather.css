@@ -129,3 +129,58 @@
 
 /* Theme */
 .kiosk-weather { border-color: var(--border); border-left: 5px solid #e0202f; }
+
+
+/* Multiple menu-backed weather recommendations. */
+.kiosk-weather-recommendations {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+}
+.kiosk-weather-drink {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+.kiosk-weather-drink h3 {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.3;
+}
+.kiosk-weather-drink p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+.kiosk-weather-drink-customize {
+    min-height: 42px;
+    width: 100%;
+    margin-top: auto;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 4px;
+    background: var(--primary);
+    color: #fff;
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+}
+.kiosk-weather-drink-customize:hover {
+    filter: brightness(.92);
+}
+.kiosk-weather-drink-customize:focus-visible {
+    outline: 3px solid var(--text);
+    outline-offset: 3px;
+}
+@media (max-width: 650px) {
+    .kiosk-weather-recommendations {
+        grid-template-columns: 1fr;
+    }
+}
