@@ -6,6 +6,25 @@ const pool = require('../db');
 // ('ready' = the drinks are made, 'served' = picked up).
 const DEDUCT_WHEN = 'ready';
 
+// The recipe amount of sugar is for 100% sweetness, so it is scaled by the sugar
+// level on each drink (0% uses none, 25% a quarter, and so on). These are the
+// inventory names (exactly as in the inventory table) that count as sugar.
+const SUGAR_ITEMS = ['Cane Sugar Syrup'];
+
+// How much more than a 100% drink an "Extra sugar" drink uses.
+const EXTRA_SUGAR_FACTOR = 1.5;
+
+// SQL for the share of the recipe amount one order line uses: 1 for every
+// ingredient except sugar. Takes the aliases of inventory and order_items.
+function sugarFactorSql(inventoryAlias, orderItemAlias) {
+    const names = SUGAR_ITEMS.map(name => `'${name.replace(/'/g, "''")}'`).join(', ');
+
+    return `(CASE WHEN ${inventoryAlias}.name IN (${names})
+        THEN COALESCE(NULLIF(REGEXP_REPLACE(${orderItemAlias}.sugar_level, '[^0-9.]', '', 'g'), '')::numeric, 100) / 100
+            * (CASE WHEN ${orderItemAlias}.extra_sugar THEN ${EXTRA_SUGAR_FACTOR} ELSE 1 END)
+        ELSE 1 END)`;
+}
+
 // Reports and restock estimates only count an order once its ingredients were
 // actually used, so an order still waiting in kitchen_inventory_pending is left
 // out. Orders placed before this feature have no pending row and still count.
@@ -85,9 +104,11 @@ async function deductForOrder(client, orderId) {
         `UPDATE inventory i
          SET quantity_on_hand = GREATEST(i.quantity_on_hand - u.used, 0)
          FROM (
-             SELECT mii.inventory_id, SUM(oi.quantity * mii.quantity_used) AS used
+             SELECT mii.inventory_id,
+                    SUM(oi.quantity * mii.quantity_used * ${sugarFactorSql('inv', 'oi')}) AS used
              FROM order_items oi
              JOIN menu_item_ingredients mii ON mii.menu_item_id = oi.menu_item_id
+             JOIN inventory inv ON inv.inventory_id = mii.inventory_id
              WHERE oi.order_id = $1
              GROUP BY mii.inventory_id
          ) u
@@ -111,4 +132,4 @@ async function deductForOrder(client, orderId) {
     return true;
 }
 
-module.exports = { DEDUCT_WHEN, USED_FILTER, ensureTables, recordPending, deductForOrder };
+module.exports = { DEDUCT_WHEN, USED_FILTER, sugarFactorSql, ensureTables, recordPending, deductForOrder };
