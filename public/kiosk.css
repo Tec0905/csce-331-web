@@ -887,3 +887,40 @@ header::after {
         transition-duration: .01ms !important;
     }
 }
+
+/* ---------- Search and payment method ---------- */
+.menu-search {
+    width: 100%;
+    min-height: 52px;
+    margin-bottom: 12px;
+    padding: 0 16px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 17px;
+    font-weight: 700;
+}
+.menu-search:focus-visible { outline: none; border-color: var(--primary); }
+
+.payment {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.pay-option {
+    min-height: 52px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 800;
+    font-size: 17px;
+}
+.pay-option[aria-pressed="true"] {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+}
