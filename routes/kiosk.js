@@ -13,7 +13,9 @@ const TAX_RATE = 0.0825;
 const LARGE_UPCHARGE_CENTS = 75;
 const TOPPING_PRICE_CENTS = 75;
 
-const PAYMENT_METHOD = 'card';
+// Customers pick one at checkout. An older page that sends nothing gets card.
+const PAYMENT_METHODS = ['card', 'cash'];
+const DEFAULT_PAYMENT_METHOD = 'card';
 const ORDER_STATUS = 'completed';
 const TIP_CENTS = 0;
 
@@ -29,7 +31,7 @@ const SIZES = [
     { id: 'L', label: 'Large', detail: '24 oz', upcharge: LARGE_UPCHARGE_CENTS / 100 }
 ];
 
-const SUGAR_LEVELS = ['0%', '25%', '50%', '75%', '100%'].map(level => ({
+const SUGAR_LEVELS = ['0%', '25%', '50%', '75%', '100%', 'Extra'].map(level => ({
     id: level,
     label: level
 }));
@@ -153,6 +155,11 @@ function validateOrder(body) {
         throw new InvalidOrderError('That coupon code is not valid.');
     }
 
+    if (body.paymentMethod !== undefined && body.paymentMethod !== null &&
+        !PAYMENT_METHODS.includes(body.paymentMethod)) {
+        throw new InvalidOrderError('Please choose card or cash.');
+    }
+
     body.items.forEach(line => {
         if (line === null || typeof line !== 'object') {
             throw new InvalidOrderError('This order has an invalid drink in it.');
@@ -226,7 +233,7 @@ function calculateTotals(pricedLines, coupon = null) {
     };
 }
 
-async function insertOrder(client, totals) {
+async function insertOrder(client, totals, paymentMethod) {
     const result = await client.query(
         `INSERT INTO orders
              (order_time, employee_id, subtotal, tax, tip, total,
@@ -239,7 +246,7 @@ async function insertOrder(client, totals) {
             toDollars(totals.taxCents),
             toDollars(TIP_CENTS),
             toDollars(totals.totalCents),
-            PAYMENT_METHOD,
+            paymentMethod,
             ORDER_STATUS
         ]
     );
@@ -266,7 +273,7 @@ async function insertOrderLine(client, orderId, line) {
 }
 
 // All of an order is saved, or none of it is, coupon included.
-async function saveOrder(pricedLines, couponCode) {
+async function saveOrder(pricedLines, couponCode, paymentMethod) {
     const client = await pool.connect();
     let stage = 'starting transaction';
 
@@ -279,7 +286,7 @@ async function saveOrder(pricedLines, couponCode) {
             : null;
         const totals = calculateTotals(pricedLines, coupon);
         stage = 'inserting order';
-        const orderId = await insertOrder(client, totals);
+        const orderId = await insertOrder(client, totals, paymentMethod);
 
         for (const line of pricedLines) {
             stage = 'inserting order item';
@@ -387,7 +394,11 @@ router.post('/orders', async (req, res) => {
         const pricedLines =
             priceOrder(req.body.items, menuItems, toppings, recipeLines);
         const { orderId, totals } =
-            await saveOrder(pricedLines, req.body.couponCode || null);
+            await saveOrder(
+                pricedLines,
+                req.body.couponCode || null,
+                req.body.paymentMethod || DEFAULT_PAYMENT_METHOD
+            );
 
         res.status(201).json({
             orderId,
