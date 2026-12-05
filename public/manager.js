@@ -24,6 +24,8 @@ const wholeMoney = new Intl.NumberFormat('en-US', {
     style: 'currency', currency: 'USD', maximumFractionDigits: 0
 });
 const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
+// Ingredient amounts keep their decimals, such as 756.75 oz or 0.375 oz.
+const amountNumber = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
  
 function formatMoney(value) {
     return money.format(value);
@@ -34,7 +36,7 @@ function formatCompactMoney(value) {
 }
  
 function formatAmount(value, unit) {
-    return `${number.format(value)} ${unit ?? ''}`.trim();
+    return `${amountNumber.format(value)} ${unit ?? ''}`.trim();
 }
  
 function formatHour(hour) {
