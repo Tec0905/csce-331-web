@@ -162,7 +162,8 @@ async function advanceOrder(order, stage, button, retry = true) {
         }
         const data = await response.json();
         if (!response.ok) throw new Error(data.message || 'Update failed');
-        showToast('Order #' + order.id + ' moved to ' + stage.next + '.');
+        showToast('Order #' + order.id + ' moved to ' + stage.next + '.' +
+            (data.inventoryUpdated ? ' Inventory updated.' : ''));
         await loadOrders();
     } catch (error) {
         showToast(error.message);

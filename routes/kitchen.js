@@ -2,6 +2,7 @@
 
 const express = require('express');
 const pool = require('../db');
+const inventoryUsage = require('./inventory-usage');
 
 const router = express.Router();
 const ORDER_WINDOW_HOURS = 24;
@@ -119,6 +120,7 @@ router.patch('/orders/:id/status', async (req, res) => {
 
     try {
         await ensureTable();
+        await inventoryUsage.ensureTables();
         const order = await pool.query(`
             SELECT o.order_id FROM orders o
             WHERE o.order_id = $1 AND ${RECENT_ORDER_WHERE}
@@ -127,15 +129,35 @@ router.patch('/orders/:id/status', async (req, res) => {
             return res.status(404).json({ message: 'Order is no longer in the kitchen queue.' });
         }
 
-        // The WHERE clause prevents one station from overwriting a newer status.
-        const changed = await pool.query(`
-            INSERT INTO kitchen_order_status (order_id, status, updated_at)
-            VALUES ($1, $2, NOW())
-            ON CONFLICT (order_id) DO UPDATE
-                SET status = EXCLUDED.status, updated_at = NOW()
-                WHERE kitchen_order_status.status = $3
-            RETURNING status
-        `, [id, nextStatus, expectedStatus]);
+        // The status change and the inventory deduction succeed or fail together.
+        const client = await pool.connect();
+        let changed;
+        let inventoryUpdated = false;
+
+        try {
+            await client.query('BEGIN');
+
+            // The WHERE clause prevents one station from overwriting a newer status.
+            changed = await client.query(`
+                INSERT INTO kitchen_order_status (order_id, status, updated_at)
+                VALUES ($1, $2, NOW())
+                ON CONFLICT (order_id) DO UPDATE
+                    SET status = EXCLUDED.status, updated_at = NOW()
+                    WHERE kitchen_order_status.status = $3
+                RETURNING status
+            `, [id, nextStatus, expectedStatus]);
+
+            if (changed.rowCount > 0 && nextStatus === inventoryUsage.DEDUCT_WHEN) {
+                inventoryUpdated = await inventoryUsage.deductForOrder(client, id);
+            }
+
+            await client.query('COMMIT');
+        } catch (error) {
+            try { await client.query('ROLLBACK'); } catch (rollbackError) { /* ignore */ }
+            throw error;
+        } finally {
+            client.release();
+        }
 
         if (changed.rowCount === 0) {
             return res.status(409).json({
@@ -143,7 +165,7 @@ router.patch('/orders/:id/status', async (req, res) => {
             });
         }
         res.set('Cache-Control', 'no-store');
-        return res.json({ id, status: changed.rows[0].status });
+        return res.json({ id, status: changed.rows[0].status, inventoryUpdated });
     } catch (error) {
         console.error('Kitchen: could not update order:', error);
         return res.status(500).json({ message: 'Could not update kitchen order.' });
