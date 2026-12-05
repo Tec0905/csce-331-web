@@ -1,0 +1,104 @@
+/* Boba buddy: one memorable moment, everything else stays quiet. */
+.welcome {
+    --bb-w: clamp(104px, 10vw, 140px);
+    position: relative;
+    min-height: calc(var(--bb-w) * 1.275 + 4px);
+    padding-right: calc(var(--bb-w) + 24px);
+}
+
+.boba-hero {
+    position: absolute;
+    top: 0;
+    right: 4px;
+    width: var(--bb-w);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+}
+
+.boba-hero-bob {
+    will-change: transform;
+    transform-origin: 50% 95%;
+    animation: bb-bob 4.6s ease-in-out infinite;
+}
+
+.bb-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    transform-origin: 50% 95%;
+}
+
+.bb-shadow { fill: rgba(11, 23, 38, .13); }
+.bb-eye { fill: #0b1726; transform-box: fill-box; transform-origin: center; animation: bb-blink 5.5s infinite; transition: transform .15s ease; }
+.bb-wave { animation: bb-slosh 3.2s linear infinite; }
+.bb-ice { fill: rgba(255, 255, 255, .5); stroke: rgba(255, 255, 255, .9); stroke-width: 1.5; animation: bb-ice 3.4s ease-in-out infinite; }
+.bb-ice-2 { animation-duration: 4.1s; animation-delay: -1.2s; }
+.bb-pearls circle { animation: bb-jig 3.6s ease-in-out infinite; }
+.bb-pearls circle:nth-child(3n+1) { animation-delay: -.7s; }
+.bb-pearls circle:nth-child(3n+2) { animation-delay: -1.9s; }
+.bb-pearls circle:nth-child(4n) { animation-delay: -2.8s; }
+.bb-spark { transform-box: fill-box; transform-origin: center; animation: bb-twinkle 3.8s ease-in-out infinite; }
+.bb-spark-2 { animation-delay: -1.3s; }
+.bb-spark-3 { animation-delay: -2.4s; }
+
+/* Reactions to what the person does */
+.bb-svg.is-squish { animation: bb-squish .5s cubic-bezier(.2, .8, .3, 1); }
+.bb-svg.is-hop { animation: bb-hop .7s cubic-bezier(.25, .9, .35, 1); }
+.bb-svg.is-hop .bb-eye { transform: scaleY(.22); animation: none; }
+
+.bb-pop {
+    position: absolute;
+    left: 46%;
+    top: 34%;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(circle at 35% 30%, #7a6884, #1d1424);
+    animation: bb-pop .95s cubic-bezier(.2, .7, .3, 1) forwards;
+}
+
+@keyframes bb-bob {
+    0%, 100% { transform: translateY(0) rotate(-1.6deg); }
+    50% { transform: translateY(-7px) rotate(1.6deg); }
+}
+@keyframes bb-slosh { to { transform: translateX(-70px); } }
+@keyframes bb-ice { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
+@keyframes bb-jig { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.6px); } }
+@keyframes bb-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes bb-twinkle { 0%, 100% { transform: scale(.3); opacity: 0; } 50% { transform: scale(1); opacity: 1; } }
+@keyframes bb-squish {
+    0% { transform: scale(1, 1); }
+    30% { transform: scale(1.12, .86); }
+    60% { transform: scale(.94, 1.1); }
+    100% { transform: scale(1, 1); }
+}
+@keyframes bb-hop {
+    0% { transform: translateY(0) scale(1, 1); }
+    25% { transform: translateY(0) scale(1.08, .9); }
+    55% { transform: translateY(-22px) scale(.95, 1.07) rotate(-5deg); }
+    80% { transform: translateY(0) scale(1.05, .93); }
+    100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes bb-pop {
+    0% { transform: translate(0, 0) scale(.5); opacity: 1; }
+    45% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 1; }
+    100% { transform: translate(calc(var(--dx) * 1.35), calc(var(--dy) + 90px)) scale(.9); opacity: 0; }
+}
+
+@media (max-width: 1050px) {
+    .welcome { --bb-w: 104px; }
+}
+
+/* Phones and tight screens: menu first, mascot out of the way. */
+@media (max-width: 700px) {
+    .welcome { min-height: 0; padding-right: 0; }
+    .boba-hero { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .boba-hero-bob, .bb-wave, .bb-ice, .bb-pearls circle, .bb-eye { animation: none !important; }
+    .bb-spark { animation: none !important; opacity: .8; transform: scale(.7); }
+}
