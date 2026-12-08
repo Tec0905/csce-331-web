@@ -48,6 +48,21 @@ const ICE_LEVELS = [
 const EXTRA_SUGAR = 'Extra';
 
 const DEFAULT_CHOICES = { size: 'M', sugar: '100%', ice: 'regular' };
+const WATER_CHOICES = { size: 'M', sugar: '0%', ice: 'regular' };
+
+function isBlended(item) {
+    return /\b(?:smoothies?|slush(?:ie|y|ies)?|blended|frapp[eé]s?)\b/i.test(item.category) ||
+        /\b(?:smoothies?|slush(?:ie|y|ies)?|ice\s+blended|frapp[eé]s?)\b/i.test(item.name);
+}
+
+async function getWaterItemId(db) {
+    const result = await db.query(
+        `SELECT menu_item_id AS water_id FROM menu_items
+         WHERE LOWER(name) = 'water' AND is_active = true
+         ORDER BY menu_item_id LIMIT 1`
+    );
+    return result.rows[0]?.water_id ?? null;
+}
 
 // Thrown when the order itself is wrong, so the kiosk gets a 400 and not a 500.
 class InvalidOrderError extends Error {}
@@ -182,7 +197,7 @@ function validateOrder(body) {
 }
 
 // Prices come from the database, never from the browser, so they can't be faked.
-function priceOrder(lines, menuItems, toppings, recipeLines) {
+function priceOrder(lines, menuItems, toppings, recipeLines, waterId) {
     return lines.map(line => {
         const menuItem = menuItems.find(item => {
             return item.menu_item_id === line.menuItemId;
@@ -194,12 +209,40 @@ function priceOrder(lines, menuItems, toppings, recipeLines) {
             );
         }
 
-        const includedIds = recipeLines
+        if (line.menuItemId === waterId) {
+            return {
+                ...line, ...WATER_CHOICES, extraToppings: [], removedToppingIds: [],
+                unitPriceCents: 0, sugarLevel: WATER_CHOICES.sugar, extraSugar: false,
+                temperature: null, preparation: { kind: 'water' }
+            };
+        }
+
+        if (/food|snack|dessert/i.test(menuItem.category)) {
+            return {
+                ...line, ...DEFAULT_CHOICES, extraToppings: [], removedToppingIds: [],
+                unitPriceCents: toCents(menuItem.base_price),
+                sugarLevel: DEFAULT_CHOICES.sugar, extraSugar: false,
+                temperature: null, preparation: { kind: 'food' }
+            };
+        }
+
+        const temperature = line.temperature === undefined ? 'cold' : line.temperature;
+        if (temperature !== 'hot' && temperature !== 'cold') {
+            throw new InvalidOrderError('Choose hot or cold.');
+        }
+        if (isBlended(menuItem) && (temperature !== 'cold' || line.ice !== 'regular')) {
+            throw new InvalidOrderError('Blended drinks are served cold with their recipe ice.');
+        }
+        if (temperature === 'hot' && line.ice !== 'none') {
+            throw new InvalidOrderError('Hot drinks must have no ice.');
+        }
+
+        const includedToppings = recipeLines
             .filter(recipe => {
                 return recipe.menu_item_id === line.menuItemId &&
                     recipe.category === 'topping';
-            })
-            .map(recipe => recipe.inventory_id);
+            });
+        const includedIds = includedToppings.map(recipe => recipe.inventory_id);
 
         // A topping already in the recipe is free and used up by the recipe.
         const extraToppings = [...new Set(line.toppingIds)]
@@ -219,6 +262,16 @@ function priceOrder(lines, menuItems, toppings, recipeLines) {
         // Only a topping that is in the recipe can be left out. It costs the same.
         const removedToppingIds = [...new Set(line.removedToppingIds || [])]
             .filter(id => includedIds.includes(id));
+        const preparation = {
+            kind: 'drink',
+            includedToppings: includedToppings
+                .filter(topping => !removedToppingIds.includes(topping.inventory_id))
+                .map(topping => topping.name),
+            extraToppings: extraToppings.map(topping => topping.name),
+            removedToppings: includedToppings
+                .filter(topping => removedToppingIds.includes(topping.inventory_id))
+                .map(topping => topping.name)
+        };
 
         const unitPriceCents =
             toCents(menuItem.base_price) +
@@ -230,6 +283,8 @@ function priceOrder(lines, menuItems, toppings, recipeLines) {
 
         return {
             ...line,
+            temperature,
+            preparation,
             extraToppings,
             removedToppingIds,
             unitPriceCents,
@@ -284,8 +339,8 @@ async function insertOrderLine(client, orderId, line) {
     await client.query(
         `INSERT INTO order_items
              (order_id, menu_item_id, quantity, size, sugar_level, ice_level,
-              unit_price, extra_sugar)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+              unit_price, extra_sugar, temperature, preparation)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
         [
             orderId,
             line.menuItemId,
@@ -294,7 +349,9 @@ async function insertOrderLine(client, orderId, line) {
             line.sugarLevel,
             line.ice,
             toDollars(line.unitPriceCents),
-            line.extraSugar
+            line.extraSugar,
+            line.temperature,
+            line.preparation
         ]
     );
 }
@@ -356,15 +413,16 @@ async function saveOrder(pricedLines, couponCode, paymentMethod) {
 
 // The full menu as the kiosk sees it. The chat assistant uses it too.
 async function getKioskMenu(db) {
-    const [menuItems, recipeLines, toppings, popularIds, categories] = await Promise.all([
+    const [menuItems, recipeLines, toppings, popularIds, categories, waterId] = await Promise.all([
         getActiveMenuItems(db),
         getRecipeLines(db),
         getToppings(db),
         getPopularItemIds(db),
-        getCategories(db)
+        getCategories(db),
+        getWaterItemId(db)
     ]);
 
-    const items = menuItems.map(item => {
+    const items = menuItems.filter(item => item.menu_item_id !== waterId).map(item => {
         const recipe = recipeLines.filter(line => {
             return line.menu_item_id === item.menu_item_id;
         });
@@ -375,6 +433,7 @@ async function getKioskMenu(db) {
             category: displayCategory(item.category, categories),
             price: Number(item.base_price),
             popular: popularIds.has(item.menu_item_id),
+            blended: isBlended(item),
             ingredients: recipe.map(line => {
                 return line.name.replace(' (brewed)', '');
             }),
@@ -388,6 +447,9 @@ async function getKioskMenu(db) {
         // Every category in the database, in order, even ones with no drinks yet.
         categories,
         items,
+        water: waterId === null
+            ? null
+            : { id: waterId, name: 'Water', price: 0, choices: WATER_CHOICES },
         toppings: toppings.map(({ id, name }) => ({
             id,
             name,
@@ -415,14 +477,15 @@ router.post('/orders', async (req, res) => {
     try {
         validateOrder(req.body);
 
-        const [menuItems, toppings, recipeLines] = await Promise.all([
+        const [menuItems, toppings, recipeLines, waterId] = await Promise.all([
             getActiveMenuItems(pool),
             getToppings(pool),
-            getRecipeLines(pool)
+            getRecipeLines(pool),
+            getWaterItemId(pool)
         ]);
 
         const pricedLines =
-            priceOrder(req.body.items, menuItems, toppings, recipeLines);
+            priceOrder(req.body.items, menuItems, toppings, recipeLines, waterId);
         const { orderId, totals } =
             await saveOrder(
                 pricedLines,

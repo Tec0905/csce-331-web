@@ -24,6 +24,8 @@ const order = new Map();
 // The drink and choices currently open in the customizer.
 let customizingItem = null;
 let customization = null;
+let editingKey = null;
+let waterItem = null;
 
 let isPlacingOrder = false;
 
@@ -65,7 +67,9 @@ function restoreOrder() {
         );
 
         lines.forEach(({ itemId, choices, quantity }) => {
-            const item = shop.items.find(option => option.id === itemId);
+            const item = waterItem?.id === itemId
+                ? waterItem : shop.items.find(option => option.id === itemId);
+            if (item && (item.isWater || isFoodItem(item))) choices = getQuickAddChoices(item);
 
             const valid = item &&
                 choices &&
@@ -80,15 +84,17 @@ function restoreOrder() {
             if (!valid) return;
 
             choices.temp = choices.temp === "Hot" ? "Hot" : "Cold";
+            enforceDrinkChoices(item, choices);
             choices.removed = Array.isArray(choices.removed)
                 ? choices.removed.filter(id => item.includedToppingIds.includes(id))
                 : [];
 
-            order.set(getOrderKey(item, choices), {
+            const key = getOrderKey(item, choices);
+            order.set(key, {
                 item,
                 choices,
                 unitPrice: getUnitPrice(item, choices),
-                quantity
+                quantity: quantity + (order.get(key)?.quantity || 0)
             });
         });
     } catch (error) {
@@ -124,6 +130,19 @@ function getDefaultCustomization() {
     return { ...shop.defaultChoices, temp: "Cold", toppings: [], removed: [] };
 }
 
+function getQuickAddChoices(item) {
+    return { ...getDefaultCustomization(), ...item.choices };
+}
+
+function enforceDrinkChoices(item, choices) {
+    if (item.blended) {
+        choices.temp = "Cold";
+        choices.ice = "regular";
+    } else if (choices.temp === "Hot") {
+        choices.ice = "none";
+    }
+}
+
 // "Extra" sugar is added on the kiosk after the server's own levels.
 function getSugarOptions() {
     return shop.sugarLevels.some(level => level.id === "Extra")
@@ -147,6 +166,7 @@ function getUnitPrice(item, choices) {
 }
 
 function describeCustomization(choices, item = null) {
+    if (item?.isWater) return "Free · No customization";
     if (item && isFoodItem(item)) return "";
 
     const toppingNames = choices.toppings.map(id => {
@@ -259,6 +279,9 @@ function renderMenu() {
         : activeCategory === POPULAR_CATEGORY
             ? shop.items.filter(item => item.popular)
             : shop.items.filter(item => item.category === activeCategory);
+    if (waterItem && (query ? "water".includes(query) : activeCategory === POPULAR_CATEGORY)) {
+        items.push(waterItem);
+    }
 
     document.getElementById("menu-title").textContent = query
         ? "Search results"
@@ -330,18 +353,15 @@ function renderMenu() {
         const customizeButton = document.createElement("button");
         customizeButton.type = "button";
         customizeButton.className = "add-button";
-        customizeButton.textContent = isFoodItem(item) ? "Add to order" : "Customize";
+        const quickAdd = isFoodItem(item) || item.isWater;
+        customizeButton.textContent = quickAdd ? "Add to order" : "Customize";
         customizeButton.setAttribute(
             "aria-label",
-            (isFoodItem(item) ? "Add " : "Customize ") + item.name
+            (quickAdd ? "Add " : "Customize ") + item.name
         );
 
         customizeButton.addEventListener("click", () => {
-            if (isFoodItem(item)) {
-                addToOrder(item, getDefaultCustomization());
-            } else {
-                openCustomizer(item);
-            }
+            openCustomizer(item);
         });
 
         bottom.append(price, customizeButton);
@@ -454,7 +474,7 @@ function renderCustomizerOptions(item) {
     customizerOptions.innerHTML = "";
 
     customizerOptions.append(
-        createChoiceGroup({
+        ...(item.blended ? [] : [createChoiceGroup({
             legend: "Temperature",
             type: "radio",
             name: "temp",
@@ -469,7 +489,7 @@ function renderCustomizerOptions(item) {
                 customizerOptions
                     .querySelector('input[name="temp"]:checked').focus();
             }
-        }),
+        })]),
         createChoiceGroup({
             legend: "Size",
             type: "radio",
@@ -490,7 +510,7 @@ function renderCustomizerOptions(item) {
                 customization.sugar = level.id;
             }
         }),
-        ...(customization.temp === "Cold" ? [createChoiceGroup({
+        ...(customization.temp === "Cold" && !item.blended ? [createChoiceGroup({
             legend: "Ice level",
             type: "radio",
             name: "ice",
@@ -524,18 +544,23 @@ function renderCustomizerOptions(item) {
 function updateCustomizerSummary() {
     customizerCup.innerHTML = createCupSvg(customizingItem, customization);
     customizerSubmit.textContent =
-        "Add to order · " +
+        (editingKey === null ? "Add to order · " : "Save changes · ") +
         money(getUnitPrice(customizingItem, customization));
 }
 
-function openCustomizer(item) {
-    if (isFoodItem(item)) {
-        addToOrder(item, getDefaultCustomization());
+function openCustomizer(item, key = null) {
+    if (isFoodItem(item) || item.isWater) {
+        addToOrder(item, getQuickAddChoices(item));
         return;
     }
 
     customizingItem = item;
-    customization = getDefaultCustomization();
+    editingKey = key;
+    const existing = order.get(key)?.choices;
+    customization = existing
+        ? { ...existing, toppings: [...existing.toppings], removed: [...existing.removed] }
+        : getDefaultCustomization();
+    enforceDrinkChoices(item, customization);
 
     document.getElementById("customizer-title").textContent = item.name;
     document.getElementById("customizer-description").textContent =
@@ -546,20 +571,27 @@ function openCustomizer(item) {
     customizer.showModal();
 }
 
-function addToOrder(item, choices) {
-    choices = { temp: "Cold", removed: [], ...choices };
+function addToOrder(item, choices, previousKey = null) {
+    choices = item.isWater || isFoodItem(item)
+        ? getQuickAddChoices(item)
+        : { temp: "Cold", removed: [], ...choices };
+    enforceDrinkChoices(item, choices);
+    const previous = order.get(previousKey);
+    if (previousKey !== null && !previous) return;
     const key = getOrderKey(item, choices);
+    if (previousKey !== null && previousKey !== key) order.delete(previousKey);
     const current = order.get(key);
 
     order.set(key, {
         item,
         choices,
         unitPrice: getUnitPrice(item, choices),
-        quantity: current ? current.quantity + 1 : 1
+        quantity: (previous?.quantity || 1) +
+            (previousKey !== key ? current?.quantity || 0 : 0)
     });
 
     renderOrder();
-    showNotice(item.name + " added to your order");
+    showNotice(item.name + (previous ? " updated in your order" : " added to your order"));
 }
 
 function changeQuantity(key, change) {
@@ -661,6 +693,14 @@ function renderOrder() {
             });
 
             controls.append(minus, quantityLabel, plus);
+            if (!isFoodItem(item) && !item.isWater) {
+                const edit = document.createElement("button");
+                edit.type = "button";
+                edit.textContent = "Edit";
+                edit.setAttribute("aria-label", "Edit " + item.name + ", " + choiceText);
+                edit.addEventListener("click", () => openCustomizer(item, key));
+                controls.append(edit);
+            }
             details.append(name, choiceSummary, itemPrice, controls);
 
             const lineTotal = document.createElement("div");
@@ -755,6 +795,9 @@ async function loadMenu() {
         }
 
         shop = await response.json();
+        waterItem = shop.water
+            ? { ...shop.water, isWater: true, ingredients: [], includedToppingIds: [] }
+            : null;
     } catch (error) {
         console.error(error);
         renderMenuMessage("We couldn't load the menu right now.", true);
@@ -777,7 +820,7 @@ async function loadMenu() {
 document.getElementById("customizer-form").addEventListener("submit", event => {
     event.preventDefault();
 
-    addToOrder(customizingItem, customization);
+    addToOrder(customizingItem, customization, editingKey);
     customizer.close();
 });
 
@@ -885,7 +928,7 @@ document.addEventListener("kiosk:chat-add", event => {
 document.addEventListener("kiosk:chat-cart", event => {
     order.forEach(({ item, choices, quantity }) => {
         event.detail.lines.push(
-            quantity + " × " + item.name + " (" + describeCustomization(choices) + ")"
+            quantity + " × " + item.name + " (" + describeCustomization(choices, item) + ")"
         );
     });
 });
