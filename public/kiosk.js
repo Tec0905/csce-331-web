@@ -65,7 +65,8 @@ function restoreOrder() {
         );
 
         lines.forEach(({ itemId, choices, quantity }) => {
-            const item = shop.items.find(option => option.id === itemId);
+            const item = findMenuItem(itemId);
+            if (item && item.isWater) choices = getWaterChoices();
 
             const valid = item &&
                 choices &&
@@ -91,6 +92,32 @@ function restoreOrder() {
     } catch (error) {
         console.error(error);
     }
+}
+
+// Water is free and has no options. It's its own card, not one of shop.items.
+const WATER_COLOR = "#cfe8f5";
+let waterItem = null;
+
+function createWaterItem() {
+    if (!shop.water) return null;
+
+    return {
+        ...shop.water,
+        category: "Water",
+        popular: false,
+        ingredients: [],
+        includedToppingIds: [],
+        isWater: true
+    };
+}
+
+function getWaterChoices() {
+    return { ...waterItem.choices, temp: "Cold", toppings: [] };
+}
+
+function findMenuItem(id) {
+    if (waterItem && waterItem.id === id) return waterItem;
+    return shop.items.find(option => option.id === id);
 }
 
 function money(amount) {
@@ -147,6 +174,10 @@ function describeCustomization(choices) {
     ].join(" · ");
 }
 
+function describeLine(item, choices) {
+    return item.isWater ? "Free · No customization" : describeCustomization(choices);
+}
+
 // Identical drinks share an order line, so the key covers every choice.
 function getOrderKey(item, choices) {
     return [
@@ -181,7 +212,7 @@ function createCupSvg(item, choices) {
         <svg viewBox="0 0 120 160" focusable="false">
             <line class="cup-straw" x1="66" y1="50" x2="80" y2="5"/>
             <path class="cup-lid" d="M24 44 Q60 4 96 44 Z"/>
-            <polygon points="25,56 95,56 88,152 32,152" fill="${getDrinkColor(item)}"/>
+            <polygon points="25,56 95,56 88,152 32,152" fill="${item.isWater ? WATER_COLOR : getDrinkColor(item)}"/>
             ${cubes}
             ${toppings}
             <polygon class="cup-outline" points="24,44 96,44 88,152 32,152"/>
@@ -236,9 +267,14 @@ function renderMenu() {
             ? "Popular Drinks"
             : activeCategory;
 
+    // Water shows up with the popular drinks and when a search matches it.
+    const showWater = waterItem && (query
+        ? waterItem.name.toLowerCase().includes(query)
+        : activeCategory === POPULAR_CATEGORY);
+
     menuGrid.innerHTML = "";
 
-    if (items.length === 0) {
+    if (items.length === 0 && !showWater) {
         const empty = document.createElement("div");
         empty.className = "menu-message";
         empty.textContent = query
@@ -249,41 +285,65 @@ function renderMenu() {
     }
 
     items.forEach(item => {
-        const card = document.createElement("article");
-        card.className = "item-card";
-
-        const image = document.createElement("div");
-        image.className = "item-image";
-        image.innerHTML = createCupSvg(item, getDefaultCustomization());
-        image.setAttribute("aria-hidden", "true");
-
-        const name = document.createElement("h3");
-        name.textContent = item.name;
-
-        const description = document.createElement("p");
-        description.textContent = describeRecipe(item);
-
-        const bottom = document.createElement("div");
-        bottom.className = "item-bottom";
-
-        const price = document.createElement("span");
-        price.className = "price";
-        price.textContent = money(item.price);
-
-        const customizeButton = document.createElement("button");
-        customizeButton.type = "button";
-        customizeButton.className = "add-button";
-        customizeButton.textContent = "Customize";
-        customizeButton.setAttribute("aria-label", "Customize " + item.name);
-
-        customizeButton.addEventListener("click", () => {
-            openCustomizer(item);
-        });
-
-        bottom.append(price, customizeButton);
-        card.append(image, name, description, bottom);
-        menuGrid.appendChild(card);
+        menuGrid.appendChild(createItemCard({
+            item,
+            choices: getDefaultCustomization(),
+            description: describeRecipe(item),
+            price: money(item.price),
+            buttonText: "Customize",
+            buttonLabel: "Customize " + item.name,
+            onClick: () => openCustomizer(item)
+        }));
     });
+
+    if (showWater) {
+        menuGrid.appendChild(createItemCard({
+            item: waterItem,
+            choices: getWaterChoices(),
+            description: "A cup of water, on us.",
+            price: "Free",
+            buttonText: "Add",
+            buttonLabel: "Add a free water to your order",
+            buttonClass: "quick-add",
+            onClick: () => addToOrder(waterItem, getWaterChoices())
+        }));
+    }
+}
+
+function createItemCard({
+    item, choices, description, price, buttonText, buttonLabel, buttonClass = "", onClick
+}) {
+    const card = document.createElement("article");
+    card.className = "item-card";
+
+    const image = document.createElement("div");
+    image.className = "item-image";
+    image.innerHTML = createCupSvg(item, choices);
+    image.setAttribute("aria-hidden", "true");
+
+    const name = document.createElement("h3");
+    name.textContent = item.name;
+
+    const text = document.createElement("p");
+    text.textContent = description;
+
+    const bottom = document.createElement("div");
+    bottom.className = "item-bottom";
+
+    const priceText = document.createElement("span");
+    priceText.className = "price";
+    priceText.textContent = price;
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = ("add-button " + buttonClass).trim();
+    button.textContent = buttonText;
+    button.setAttribute("aria-label", buttonLabel);
+    button.addEventListener("click", onClick);
+
+    bottom.append(priceText, button);
+    card.append(image, name, text, bottom);
+    return card;
 }
 
 // Shows a loading or error message where the drinks would be.
@@ -540,7 +600,7 @@ function renderOrder() {
             name.className = "order-item-name";
             name.textContent = item.name;
 
-            const choiceText = describeCustomization(choices);
+            const choiceText = describeLine(item, choices);
 
             const choiceSummary = document.createElement("div");
             choiceSummary.className = "order-item-choices";
@@ -671,6 +731,7 @@ async function loadMenu() {
         }
 
         shop = await response.json();
+        waterItem = createWaterItem();
     } catch (error) {
         console.error(error);
         renderMenuMessage("We couldn't load the menu right now.", true);
@@ -801,7 +862,7 @@ document.addEventListener("kiosk:chat-add", event => {
 document.addEventListener("kiosk:chat-cart", event => {
     order.forEach(({ item, choices, quantity }) => {
         event.detail.lines.push(
-            quantity + " × " + item.name + " (" + describeCustomization(choices) + ")"
+            quantity + " × " + item.name + " (" + describeLine(item, choices) + ")"
         );
     });
 });

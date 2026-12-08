@@ -234,6 +234,14 @@
     margin: 2px auto 10px;
 }
 
+/* On wide screens the menu scrolls on its own, so it gets room at the bottom
+   for the last row of drinks to scroll clear of the launcher. */
+@media (min-width: 901px) and (min-height: 641px) {
+    main {
+        padding-bottom: 104px;
+    }
+}
+
 /* At these sizes accessibility.css adds an order bar along the bottom. */
 @media (max-width: 900px), (max-height: 640px) {
     .chat-launcher {
