@@ -348,7 +348,12 @@ function closeOptions() {
 /* ---------- Menu ---------- */
 
 function categoryNames() {
-    const names = [...new Set(state.menu.items.map(item => item.category))].sort();
+    // Every category from the database, even ones with no drinks yet, then any
+    // category a drink uses that the list somehow lacks.
+    const names = [...new Set([
+        ...(state.menu.categories || []),
+        ...state.menu.items.map(item => item.category)
+    ])];
     return state.menu.items.some(item => item.popular) ? [POPULAR, ...names] : names;
 }
 

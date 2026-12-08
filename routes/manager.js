@@ -1,6 +1,7 @@
 const express = require('express');
 const pool = require('../db');
 const inventoryUsage = require('./inventory-usage');
+const { getCategories, displayCategory } = require('./menu-categories');
 const { USED_FILTER, sugarFactorSql } = inventoryUsage;
  
 const router = express.Router();
@@ -92,6 +93,21 @@ function readQuantity(value, label) {
     }
  
     return quantity;
+}
+ 
+// The allowed menu categories come from the menu_category enum (see menu-categories.js).
+// Accepts any capitalization and returns the exact enum value.
+async function readCategory(db, value) {
+    const text = readText(value, 'Category', 40);
+    const categories = await getCategories(db);
+    const match = categories.find(category => category === text) ||
+        categories.find(category => category.toLowerCase() === text.toLowerCase());
+
+    if (!match) {
+        throw new BadRequestError(`Category must be one of: ${categories.join(', ')}.`);
+    }
+
+    return match;
 }
  
 // A recipe is a list of { inventoryId, quantity } lines.
@@ -288,7 +304,7 @@ const ORDER_FILTER = `
 // ---------- Menu ----------
  
 router.get('/menu', handle(async (req, res) => {
-    const [items, recipeLines] = await Promise.all([
+    const [items, recipeLines, categories] = await Promise.all([
         pool.query(
             `SELECT menu_item_id, name, category, base_price, is_active
              FROM menu_items
@@ -300,14 +316,16 @@ router.get('/menu', handle(async (req, res) => {
              FROM menu_item_ingredients mii
              JOIN inventory i ON i.inventory_id = mii.inventory_id
              ORDER BY i.category, i.name`
-        )
+        ),
+        getCategories(pool)
     ]);
  
     res.json({
+        categories,
         items: items.rows.map(item => ({
             id: item.menu_item_id,
             name: item.name,
-            category: item.category,
+            category: displayCategory(item.category, categories),
             price: Number(item.base_price),
             isActive: item.is_active,
             recipe: recipeLines.rows
@@ -324,7 +342,7 @@ router.get('/menu', handle(async (req, res) => {
  
 router.post('/menu', handle(async (req, res) => {
     const name = readText(req.body?.name, 'Name');
-    const category = readText(req.body?.category, 'Category', 40);
+    const category = await readCategory(pool, req.body?.category);
     const price = readPrice(req.body?.price);
     const isActive = req.body?.isActive !== false;
     const recipe = readRecipe(req.body?.recipe) || [];
@@ -365,7 +383,7 @@ router.patch('/menu/:id', handle(async (req, res) => {
     }
  
     if (body.category !== undefined) {
-        updates.category = readText(body.category, 'Category', 40);
+        updates.category = await readCategory(pool, body.category);
     }
  
     if (body.price !== undefined) {
