@@ -23,6 +23,9 @@ const THRESHOLD_COLUMNS = [
     'reorder_level', 'reorder_threshold', 'reorder_point', 'min_quantity',
     'minimum_quantity', 'par_level', 'restock_threshold', 'low_stock_threshold'
 ];
+
+// Supported names for the inventory item's cost per unit.
+const UNIT_COST_COLUMNS = ['unit_cost', 'cost_per_unit', 'cost_each', 'item_cost'];
  
 const UNITS = ['g', 'oz', 'each'];
  
@@ -93,6 +96,14 @@ function readQuantity(value, label) {
     }
  
     return quantity;
+}
+
+function readUnitCost(value) {
+    const cost = Number(value);
+    if (!Number.isFinite(cost) || cost < 0 || cost > 1000000) {
+        throw new BadRequestError('Unit cost must be a number 0 or greater.');
+    }
+    return cost;
 }
  
 // The allowed menu categories come from the menu_category enum (see menu-categories.js).
@@ -218,6 +229,27 @@ function getThresholdColumn() {
     return thresholdColumnPromise;
 }
  
+let unitCostColumnPromise = null;
+
+// Finds the inventory table's unit-cost column, if the schema provides one.
+function getUnitCostColumn() {
+    if (!unitCostColumnPromise) {
+        unitCostColumnPromise = pool.query(
+            `SELECT column_name
+             FROM information_schema.columns
+             WHERE table_name = 'inventory' AND column_name = ANY($1::text[])`,
+            [UNIT_COST_COLUMNS]
+        ).then(result => {
+            const found = result.rows.map(row => row.column_name);
+            return UNIT_COST_COLUMNS.find(name => found.includes(name)) || null;
+        }).catch(error => {
+            unitCostColumnPromise = null;
+            throw error;
+        });
+    }
+    return unitCostColumnPromise;
+}
+
 async function withTransaction(work) {
     const client = await pool.connect();
  
@@ -505,6 +537,8 @@ router.post('/inventory', handle(async (req, res) => {
     const onHand = readQuantity(req.body?.onHand, 'Starting quantity');
     const threshold = readQuantity(req.body?.threshold, 'Reorder threshold');
     const thresholdColumn = await getThresholdColumn();
+    const unitCost = readUnitCost(req.body?.unitCost);
+    const unitCostColumn = await getUnitCostColumn();
  
     if (!UNITS.includes(unit)) {
         throw new BadRequestError(`Unit must be one of: ${UNITS.join(', ')}.`);
@@ -525,6 +559,11 @@ router.post('/inventory', handle(async (req, res) => {
     if (thresholdColumn) {
         inventoryValues[thresholdColumn] = threshold;
     }
+
+    if (!unitCostColumn) {
+        throw new BadRequestError('The inventory table does not have a supported unit-cost column.');
+    }
+    inventoryValues[unitCostColumn] = unitCost;
 
     const id = await withTransaction(client => {
         return insertRow(client, 'inventory', 'inventory_id', inventoryValues);
