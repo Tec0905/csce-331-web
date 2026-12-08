@@ -33,7 +33,7 @@ function recommendationTheme(current) {
         ],
         category: /tea|matcha|coffee|cocoa|chocolate/i,
         label: 'Hot drink picks for cold weather',
-        detail: 'It is 45 degrees Fahrenheit or colder. A hot tea can warm you up! Ask staff if hot preparation is available.'
+        detail: 'It's cold today. Try one of these warming teas!'
     };
     if (temp >= 80) return {
         kind: 'hot',
@@ -43,7 +43,7 @@ function recommendationTheme(current) {
         ],
         category: /fruit\s*tea|lemonade|smoothie/i,
         label: 'Refreshing drinks for today',
-        detail: 'These fruity, refreshing drinks are a good match for warm weather.'
+        detail: 'It's hot today. Cool off with one of these refreshing drinks!'
     };
     if (Number.isFinite(code) && code >= 51 && code <= 99) return {
         kind: 'rain',
