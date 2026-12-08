@@ -7,6 +7,7 @@ const TOP_ITEMS = 12;
  
 const state = {
     menu: [],
+    categories: [],
     inventory: [],
     inventoryInfo: { usageWindowDays: 14, lowDaysLeft: 3, units: ['g', 'oz', 'each'] },
     menuLoaded: false,
@@ -619,6 +620,7 @@ async function loadMenu() {
         ]);
  
         state.menu = menu.items;
+        state.categories = menu.categories || [];
         state.menuLoaded = true;
  
         if (inventory) {
@@ -635,8 +637,13 @@ async function loadMenu() {
     }
 }
  
+// Every category from the database is offered, even ones with no drinks yet
+// (such as Seasonal or Food), plus any category an existing drink already uses.
 function renderCategoryOptions() {
-    const categories = [...new Set(state.menu.map(item => item.category))].sort();
+    const categories = [...new Set([
+        ...state.categories,
+        ...state.menu.map(item => item.category)
+    ])].sort();
     const filter = $('menu-category-filter');
     const current = filter.value;
  
@@ -1060,4 +1067,3 @@ tickClock();
 setInterval(tickClock, 30000);
 setRange(29);
 runReports();
- 
