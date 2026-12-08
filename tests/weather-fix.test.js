@@ -29,7 +29,7 @@ test('cold days select hot menu products and teas, never smoothies or fruit tea'
     assert.deepEqual(picks.slice(0, 2), [1, 5]);
     assert.equal(picks.length, 3);
     assert.ok(!picks.includes(2) && !picks.includes(4));
-    assert.match(recommendationTheme({temperatureF:39, weatherCode:0}).detail, /hot preparation/i);
+    assert.equal(recommendationTheme({temperatureF:39, weatherCode:0}).detail, "It's cold today. Try one of these warming teas!");
 });
 test('85F rainy days still recommend refreshments, not winter drinks', () => {
     const picks = ids(85, 61);
