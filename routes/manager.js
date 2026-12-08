@@ -2,7 +2,7 @@ const express = require('express');
 const pool = require('../db');
 const inventoryUsage = require('./inventory-usage');
 const { getCategories, displayCategory } = require('./menu-categories');
-const { USED_FILTER, sugarFactorSql } = inventoryUsage;
+const { USED_FILTER, usedByOrderSql } = inventoryUsage;
  
 const router = express.Router();
  
@@ -456,16 +456,11 @@ async function loadInventory() {
                 COALESCE(usage.used, 0) AS recent_use
          FROM inventory i
          LEFT JOIN (
-             SELECT mii.inventory_id,
-                    SUM(oi.quantity * mii.quantity_used * ${sugarFactorSql('inv', 'oi')}) AS used
-             FROM orders o
-             JOIN order_items oi ON oi.order_id = o.order_id
-             JOIN menu_item_ingredients mii ON mii.menu_item_id = oi.menu_item_id
-             JOIN inventory inv ON inv.inventory_id = mii.inventory_id
-             WHERE o.order_time >= NOW() - ($1 || ' days')::interval
+             SELECT x.inventory_id, SUM(x.used) AS used
+             FROM (${usedByOrderSql(`o.order_time >= NOW() - ($1 || ' days')::interval
                AND LOWER(COALESCE(o.status, '')) <> ALL($2::text[])
-               AND ${USED_FILTER}
-             GROUP BY mii.inventory_id
+               AND ${USED_FILTER}`)}) x
+             GROUP BY x.inventory_id
          ) usage ON usage.inventory_id = i.inventory_id
          ORDER BY i.category, i.name`,
         [String(USAGE_WINDOW_DAYS), VOID_STATUSES]
@@ -662,15 +657,10 @@ router.get('/reports/product-usage', handle(async (req, res) => {
     await inventoryUsage.ensureTables();
  
     const result = await pool.query(
-        `SELECT i.inventory_id, i.name, i.category, i.unit,
-                SUM(oi.quantity * mii.quantity_used * ${sugarFactorSql('i', 'oi')}) AS used
-         FROM orders o
-         JOIN order_items oi ON oi.order_id = o.order_id
-         JOIN menu_item_ingredients mii ON mii.menu_item_id = oi.menu_item_id
-         JOIN inventory i ON i.inventory_id = mii.inventory_id
-         WHERE ${ORDER_FILTER} AND ${USED_FILTER}
-         GROUP BY i.inventory_id, i.name, i.category, i.unit
-         ORDER BY i.category, used DESC`,
+        `SELECT x.inventory_id, x.name, x.category, x.unit, SUM(x.used) AS used
+         FROM (${usedByOrderSql(`${ORDER_FILTER} AND ${USED_FILTER}`)}) x
+         GROUP BY x.inventory_id, x.name, x.category, x.unit
+         ORDER BY x.category, used DESC`,
         [start, end, VOID_STATUSES]
     );
  

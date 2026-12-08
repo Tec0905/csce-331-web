@@ -140,12 +140,18 @@ function validateLine(line) {
         line.quantity >= 1 &&
         line.quantity <= MAX_QUANTITY_PER_LINE;
 
+    // Optional: included toppings the customer left out (such as no pearls).
+    const validRemoved = line.removedToppingIds === undefined ||
+        (Array.isArray(line.removedToppingIds) &&
+            line.removedToppingIds.every(Number.isInteger));
+
     if (
         !Number.isInteger(line.menuItemId) ||
         !validChoices ||
         !validQuantity ||
         !Array.isArray(line.toppingIds) ||
-        !line.toppingIds.every(Number.isInteger)
+        !line.toppingIds.every(Number.isInteger) ||
+        !validRemoved
     ) {
         throw new InvalidOrderError('This order has an invalid drink in it.');
     }
@@ -210,6 +216,10 @@ function priceOrder(lines, menuItems, toppings, recipeLines) {
                 return topping;
             });
 
+        // Only a topping that is in the recipe can be left out. It costs the same.
+        const removedToppingIds = [...new Set(line.removedToppingIds || [])]
+            .filter(id => includedIds.includes(id));
+
         const unitPriceCents =
             toCents(menuItem.base_price) +
             (line.size === 'L' ? LARGE_UPCHARGE_CENTS : 0) +
@@ -218,7 +228,14 @@ function priceOrder(lines, menuItems, toppings, recipeLines) {
         const extraSugar = line.sugar === EXTRA_SUGAR;
         const sugarLevel = extraSugar ? '100%' : line.sugar;
 
-        return { ...line, extraToppings, unitPriceCents, sugarLevel, extraSugar };
+        return {
+            ...line,
+            extraToppings,
+            removedToppingIds,
+            unitPriceCents,
+            sugarLevel,
+            extraSugar
+        };
     });
 }
 

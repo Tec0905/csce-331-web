@@ -80,6 +80,9 @@ function restoreOrder() {
             if (!valid) return;
 
             choices.temp = choices.temp === "Hot" ? "Hot" : "Cold";
+            choices.removed = Array.isArray(choices.removed)
+                ? choices.removed.filter(id => item.includedToppingIds.includes(id))
+                : [];
 
             order.set(getOrderKey(item, choices), {
                 item,
@@ -105,9 +108,10 @@ function describeRecipe(item) {
     return item.ingredients.join(", ");
 }
 
-// "toppings" holds only the extras; included toppings come with the drink.
+// "toppings" holds only the extras; included toppings come with the drink,
+// and "removed" lists the included ones the customer left out (no pearls).
 function getDefaultCustomization() {
-    return { ...shop.defaultChoices, temp: "Cold", toppings: [] };
+    return { ...shop.defaultChoices, temp: "Cold", toppings: [], removed: [] };
 }
 
 // "Extra" sugar is added on the kiosk after the server's own levels.
@@ -137,13 +141,19 @@ function describeCustomization(choices) {
         return "+ " + findOption(shop.toppings, id).name;
     });
 
+    const removedNames = (choices.removed || []).map(id => {
+        const topping = findOption(shop.toppings, id);
+        return "No " + (topping ? topping.name : "topping");
+    });
+
     return [
         choices.temp,
         findOption(shop.sizes, choices.size).label,
         findOption(getSugarOptions(), choices.sugar).label + " sugar",
         ...(choices.temp === "Cold"
             ? [findOption(shop.iceLevels, choices.ice).label] : []),
-        ...toppingNames
+        ...toppingNames,
+        ...removedNames
     ].join(" · ");
 }
 
@@ -155,12 +165,15 @@ function getOrderKey(item, choices) {
         choices.size,
         choices.sugar,
         choices.ice,
-        [...choices.toppings].sort().join("+")
+        [...choices.toppings].sort().join("+"),
+        [...(choices.removed || [])].sort().join("+")
     ].join("|");
 }
 
 function createCupSvg(item, choices) {
-    const colors = [...item.includedToppingIds, ...choices.toppings]
+    const kept = item.includedToppingIds
+        .filter(id => !(choices.removed || []).includes(id));
+    const colors = [...kept, ...choices.toppings]
         .map(id => getToppingColor(findOption(shop.toppings, id)));
 
     const toppings = colors.length === 0 ? "" : TOPPING_POSITIONS
@@ -368,9 +381,18 @@ function getToppingOptions(item) {
         ...topping,
         label: topping.name,
         detail: item.includedToppingIds.includes(topping.id)
-            ? "Included"
+            ? "Included · untick for none"
             : "+" + money(topping.price)
     }));
+}
+
+function toggleIncludedTopping(topping, selected) {
+    customization.removed = customization.removed
+        .filter(id => id !== topping.id);
+
+    if (!selected) {
+        customization.removed.push(topping.id);
+    }
 }
 
 function toggleTopping(topping, selected) {
@@ -438,12 +460,17 @@ function renderCustomizerOptions(item) {
             name: "toppings",
             options: getToppingOptions(item),
             isChecked: topping => {
-                return item.includedToppingIds.includes(topping.id);
+                return item.includedToppingIds.includes(topping.id)
+                    ? !customization.removed.includes(topping.id)
+                    : customization.toppings.includes(topping.id);
             },
-            isDisabled: topping => {
-                return item.includedToppingIds.includes(topping.id);
-            },
-            onChange: toggleTopping
+            onChange: (topping, selected) => {
+                if (item.includedToppingIds.includes(topping.id)) {
+                    toggleIncludedTopping(topping, selected);
+                } else {
+                    toggleTopping(topping, selected);
+                }
+            }
         })
     );
 }
@@ -469,7 +496,7 @@ function openCustomizer(item) {
 }
 
 function addToOrder(item, choices) {
-    choices = { temp: "Cold", ...choices };
+    choices = { temp: "Cold", removed: [], ...choices };
     const key = getOrderKey(item, choices);
     const current = order.get(key);
 
@@ -634,7 +661,8 @@ function getOrderRequest() {
         sugar: choices.sugar,
         ice: choices.ice,
         temperature: choices.temp.toLowerCase(),
-        toppingIds: choices.toppings
+        toppingIds: choices.toppings,
+        removedToppingIds: choices.removed || []
     }));
 
     return { items, paymentMethod, couponCode: SlotMachine.getCouponCode() };
