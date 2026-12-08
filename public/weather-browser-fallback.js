@@ -24,11 +24,18 @@
         }
         const geo = await requestJson(
             'https://geocoding-api.open-meteo.com/v1/search?' +
-            new URLSearchParams({name: search, count: '5', language: 'en', format: 'json'}),
+            new URLSearchParams({name: search, count: '20', language: 'en', format: 'json'}),
             signal
         );
         const places = Array.isArray(geo?.results) ? geo.results : [];
-        const place = places.find(p => p.name?.toLocaleLowerCase() === search.toLocaleLowerCase()) || places[0];
+        const shortName = search.split(',')[0].trim().toLocaleLowerCase();
+        const exact = places.filter(p => typeof p.name === 'string' &&
+            p.name.toLocaleLowerCase() === shortName);
+        if (!search.includes(',') && exact.length > 1 &&
+            new Set(exact.map(p => [p.admin1 || '', p.country || ''].join('|').toLocaleLowerCase())).size > 1) {
+            throw new Error('Multiple cities match. Enter City, State or City, Country (for example, Paris, Texas).');
+        }
+        const place = exact[0] || places[0];
         if (!place || finiteNumber(place.latitude) === null || finiteNumber(place.longitude) === null) {
             throw new Error('City not found. Try another city.');
         }

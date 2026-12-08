@@ -3,7 +3,7 @@
 const express = require('express');
 const router = express.Router();
 
-const CACHE_TTL_MS = 10 * 60 * 1000;
+const CACHE_TTL_MS = 2 * 60 * 1000;
 const cache = new Map();
 const MAX_CACHE_ENTRIES = 30;
 const DEFAULT_CITY = 'College Station';
@@ -36,13 +36,30 @@ function finiteNumber(value) {
     return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
+
+// Prevent silent selection of another state/country for ambiguous city names.
+// Open-Meteo handles a qualifier like "Paris, Texas" or "Paris, France".
+function selectPlace(city, places) {
+    const name = city.split(',')[0].trim().toLocaleLowerCase();
+    const exact = places.filter(place => typeof place.name === 'string' &&
+        place.name.toLocaleLowerCase() === name);
+    if (!city.includes(',') && exact.length > 1) {
+        const placesFound = new Set(exact.map(p =>
+            [String(p.admin1 || ''), String(p.country || '')].join('|').toLocaleLowerCase()));
+        if (placesFound.size > 1) {
+            throw new WeatherError('Multiple cities match. Enter City, State or City, Country (for example, Paris, Texas).', 409);
+        }
+    }
+    return exact[0] || places[0] || null;
+}
+
 async function getWeather(city, request = fetchJson) {
     const geoURL = new URL('https://geocoding-api.open-meteo.com/v1/search');
-    geoURL.search = new URLSearchParams({ name: city, count: '5', language: 'en', format: 'json' }).toString();
+    geoURL.search = new URLSearchParams({ name: city, count: '20', language: 'en', format: 'json' }).toString();
     const geo = await request(geoURL.toString());
     const places = Array.isArray(geo?.results) ? geo.results : [];
     // Prefer an exact city name, rather than an unrelated fuzzy match.
-    const place = places.find(p => p.name?.toLocaleLowerCase() === city.toLocaleLowerCase()) || places[0];
+    const place = selectPlace(city, places);
     if (!place) throw new WeatherError('City not found. Try a different city.', 404);
     if (finiteNumber(place.latitude) === null || finiteNumber(place.longitude) === null) {
         throw new WeatherError('Invalid location returned by the weather service.');
@@ -100,13 +117,13 @@ router.get('/', async (req, res) => {
         const key = city.toLocaleLowerCase();
         const cached = cache.get(key);
         if (cached && cached.expires > Date.now()) {
-            res.set('Cache-Control', 'private, max-age=60');
+            res.set('Cache-Control', 'private, max-age=30');
             return res.json(cached.value);
         }
         const value = await getWeather(city);
         if (cache.size >= MAX_CACHE_ENTRIES) cache.delete(cache.keys().next().value);
         cache.set(key, { value, expires: Date.now() + CACHE_TTL_MS });
-        res.set('Cache-Control', 'private, max-age=60');
+        res.set('Cache-Control', 'private, max-age=30');
         return res.json(value);
     } catch (error) {
         const status = error instanceof WeatherError ? error.status : 502;

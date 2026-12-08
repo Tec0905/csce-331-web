@@ -21,16 +21,9 @@ test('hot weather returns three distinct menu-backed fruit drinks', () => {
     assert.equal(new Set(picks.map(pick => pick.item.id)).size, 3);
 });
 
-test('cold and rainy weather return three cozy menu-backed drinks', () => {
-    for (const current of [
-        { temperatureF: 44, weatherCode: 0 },
-        { temperatureF: 85, weatherCode: 61 }
-    ]) {
-        assert.deepEqual(
-            pickWeatherDrinks(menu, current).map(pick => pick.item.id),
-            [1, 6, 7]
-        );
-    }
+test('cold weather prioritizes warming teas while hot rainy days stay refreshing', () => {
+    assert.deepEqual(pickWeatherDrinks(menu, {temperatureF:44,weatherCode:0}).map(p => p.item.id), [9,1,6]);
+    assert.deepEqual(pickWeatherDrinks(menu, {temperatureF:85,weatherCode:61}).map(p => p.item.id), [2,4,5]);
 });
 
 test('mild weather returns classic, brown-sugar, and matcha choices', () => {
