@@ -29,7 +29,11 @@ function el(tag, className, text) {
 }
 
 function formatOptions(item) {
+    const preparation = item.preparation;
+    if (preparation?.kind === 'food' || preparation?.kind === 'water') return '';
     const details = [];
+    if (item.temperature === 'hot') details.push('HOT');
+    if (item.temperature === 'cold') details.push('COLD');
     if (item.size) {
         details.push({ M: 'Medium', L: 'Large' }[item.size] || item.size);
     }
@@ -38,6 +42,15 @@ function formatOptions(item) {
     if (item.iceLevel) {
         details.push({ none: 'No ice', less: 'Less ice', regular: 'Regular ice' }[item.iceLevel]
             || item.iceLevel + ' ice');
+    }
+    if (preparation?.includedToppings?.length) {
+        details.push('Includes ' + preparation.includedToppings.join(', '));
+    }
+    if (preparation?.extraToppings?.length) {
+        details.push('Add ' + preparation.extraToppings.join(', '));
+    }
+    if (preparation?.removedToppings?.length) {
+        details.push('No ' + preparation.removedToppings.join(', no '));
     }
     return details.join(' · ');
 }

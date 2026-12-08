@@ -23,8 +23,10 @@ const db = {
             return {
                 rows: [
                     { order_id: 42, placed_time: '03:04 PM', age_seconds: 55,
-                      kitchen_status: 'new', quantity: 1, size: 'M',
-                      sugar_level: '75%', ice_level: 'less', item_name: 'Milk Tea' },
+                      kitchen_status: 'new', quantity: 6, size: 'M', temperature: 'hot',
+                      sugar_level: '0%', ice_level: 'none', item_name: 'Matcha Pearl Milk Tea',
+                      preparation: { kind: 'drink', includedToppings: [],
+                        extraToppings: ['Egg Pudding'], removedToppings: ['Tapioca Pearls'] } },
                     { order_id: 42, placed_time: '03:04 PM', age_seconds: 55,
                       kitchen_status: 'new', quantity: 2, size: 'L',
                       sugar_level: '0%', ice_level: 'none', item_name: 'Fruit Tea' }
@@ -77,6 +79,15 @@ test('GET groups multiple line items under a single kitchen ticket', async () =>
     assert.equal(res.response.orders[0].items.length, 2);
     assert.equal(res.response.orders[0].status, 'new');
     assert.equal(res.response.orders[0].id, 42);
+    const [matcha, historical] = res.response.orders[0].items;
+    assert.equal(matcha.quantity, 6);
+    assert.equal(matcha.temperature, 'hot');
+    assert.equal(matcha.sugarLevel, '0%');
+    assert.equal(matcha.iceLevel, 'none');
+    assert.deepEqual(matcha.preparation.extraToppings, ['Egg Pudding']);
+    assert.deepEqual(matcha.preparation.removedToppings, ['Tapioca Pearls']);
+    assert.equal(historical.temperature, null);
+    assert.equal(historical.preparation, null);
 });
 
 test('PATCH allows only valid next-stage changes', async () => {

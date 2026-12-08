@@ -38,8 +38,8 @@ const USED_FILTER = `NOT EXISTS (
 // kitchen_inventory_deductions: one row per order already deducted (a record).
 // order_skipped_ingredients: an included topping the customer left out (such as
 //   "no pearls"), as the amount the recipe would have used. Taken off the usage.
-// order_extra_toppings: extras are chosen per drink at checkout but the order
-//   tables don't store them, so the amounts are kept here for the kitchen step.
+// order_extra_toppings: holds the measured extra topping amounts for deduction.
+//   The per-line kitchen instructions live in order_items.preparation.
 let tablesReady;
 function ensureTables() {
     if (!tablesReady) {
@@ -82,7 +82,11 @@ function ensureTables() {
 function usedByOrderSql(whereSql) {
     return `SELECT o.order_id, inv.inventory_id, inv.name, inv.category, inv.unit,
             GREATEST(
-                SUM(oi.quantity * mii.quantity_used * ${sugarFactorSql('inv', 'oi')})
+                SUM(CASE
+                    WHEN oi.temperature IS NOT NULL AND oi.ice_level = 'none' AND inv.name = 'Ice'
+                    THEN 0
+                    ELSE oi.quantity * mii.quantity_used * ${sugarFactorSql('inv', 'oi')}
+                END)
                     - COALESCE(MAX(sk.amount_skipped), 0),
                 0
             ) AS used

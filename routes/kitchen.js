@@ -64,6 +64,8 @@ router.get('/orders', async (req, res) => {
                    oi.sugar_level,
                    oi.extra_sugar,
                    oi.ice_level,
+                   oi.temperature,
+                   oi.preparation,
                    COALESCE(m.name, 'Item #' || oi.menu_item_id::text)
                        AS item_name
             FROM recent r
@@ -91,7 +93,9 @@ router.get('/orders', async (req, res) => {
                 size: row.size,
                 sugarLevel: row.sugar_level,
                 extraSugar: row.extra_sugar === true,
-                iceLevel: row.ice_level
+                iceLevel: row.ice_level,
+                temperature: row.temperature ?? null,
+                preparation: row.preparation ?? null
             });
         }
         res.set('Cache-Control', 'no-store');
