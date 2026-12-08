@@ -19,13 +19,9 @@ test('hot weather recommends an actual fruit tea', () => {
     assert.match(pick.theme.label, /Refreshing/);
 });
 
-test('cold and rainy weather suggest a real milk tea', () => {
-    for (const current of [
-        { temperatureF: 44, weatherCode: 0 },
-        { temperatureF: 85, weatherCode: 61 }
-    ]) {
-        assert.equal(pickWeatherDrink(menu, current).item.id, 1);
-    }
+test('cold weather recommends a tea and hot rainy days recommend a refreshing drink', () => {
+    assert.equal(pickWeatherDrink(menu, {temperatureF:44, weatherCode:0}).item.id, 1);
+    assert.equal(pickWeatherDrink(menu, {temperatureF:85, weatherCode:61}).item.id, 2);
 });
 
 test('mild weather prefers classic or brown sugar drinks', () => {

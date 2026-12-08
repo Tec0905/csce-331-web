@@ -53,7 +53,7 @@ async function runQuery(sql, params = []) {
 
     if (
         /INSERT INTO order_items/.test(sql) ||
-        /UPDATE inventory/.test(sql) ||
+        /INSERT INTO kitchen_inventory_pending/.test(sql) ||
         /^(BEGIN|COMMIT|ROLLBACK)$/.test(sql.trim())
     ) {
         return { rows: [], rowCount: 1 };
@@ -86,6 +86,21 @@ Module._load = function (request, parent, isMain) {
         parent?.filename.endsWith(path.join('routes', 'kiosk.js'))
     ) {
         return db;
+    }
+
+    if (
+        request === './inventory-usage' &&
+        parent?.filename.endsWith(path.join('routes', 'kiosk.js'))
+    ) {
+        return {
+            ensureTables: async () => {},
+            recordPending: async (client, orderId) => {
+                await client.query(
+                    'INSERT INTO kitchen_inventory_pending (order_id) VALUES ($1)',
+                    [orderId]
+                );
+            }
+        };
     }
 
     if (
@@ -150,7 +165,7 @@ test('checkout inserts order and items and commits', async () => {
     assert.equal(res.response.orderId, 123);
     assert.ok(calls.some(c => /INSERT INTO orders/.test(c.sql)));
     assert.ok(calls.some(c => /INSERT INTO order_items/.test(c.sql)));
-    assert.ok(calls.some(c => /UPDATE inventory/.test(c.sql)));
+    assert.ok(calls.some(c => /INSERT INTO kitchen_inventory_pending/.test(c.sql)));
     assert.ok(calls.some(c => c.sql === 'COMMIT'));
 });
 

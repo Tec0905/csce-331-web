@@ -15,52 +15,48 @@ function weatherCondition(code) {
     return 'Changing conditions';
 }
 
+
 function recommendationTheme(current) {
     if (!current || !Number.isFinite(current.temperatureF)) return null;
+    const temp = current.temperatureF;
     const code = current.weatherCode;
-    const precipitation = Number.isFinite(code) && code >= 51 && code <= 99;
-    if (precipitation || current.temperatureF <= 55) {
-        return {
-            names: [
-                /classic.*milk\s*tea/i,
-                /taro/i,
-                /hokkaido/i,
-                /thai.*milk\s*tea/i,
-                /milk\s*tea/i,
-                /brown\s*sugar/i,
-                /tiger\s*boba/i
-            ],
-            category: /milk\s*tea|specialty/i,
-            label: 'Cozy drinks for today',
-            detail: 'Creamy teas are a good match for cooler or wet weather.'
-        };
-    }
-    if (current.temperatureF >= 80) {
-        return {
-            names: [
-                /mango\s*green\s*tea/i,
-                /mango.*passion/i,
-                /peach/i,
-                /lychee/i,
-                /lemonade/i,
-                /strawberry/i,
-                /fruit/i,
-                /smoothie/i
-            ],
-            category: /fruit\s*tea|lemonade|smoothie/i,
-            label: 'Refreshing drinks for today',
-            detail: 'These fruity, refreshing drinks are a good match for warm weather.'
-        };
-    }
-    return {
+    // Cold temperatures must take priority over rain, and a hot rainy day
+    // should still get refreshing drinks rather than cold-weather picks.
+    if (temp <= 55) return {
+        kind: 'cold',
         names: [
-            /brown\s*sugar/i,
-            /tiger\s*boba/i,
-            /classic\s*tea/i,
-            /matcha\s*fresh\s*milk/i,
-            /jasmine/i,
-            /green\s*tea/i,
-            /milk\s*tea/i
+            /\bhot\b/i, /\bchai\b/i, /\bginger\b/i, /\bhot\s*chocolate\b/i,
+            /\bmatcha\b/i, /\bclassic.*milk\s*tea\b/i,
+            /\bblack\s*tea\b/i, /\boolong\b/i, /\bjasmine\b/i,
+            /\bgreen\s*tea\b/i, /\btaro\b/i, /\bthai.*milk\s*tea\b/i,
+            /\bmilk\s*tea\b/i
+        ],
+        category: /tea|matcha|coffee|cocoa|chocolate/i,
+        label: 'Cozy tea picks for cold weather',
+        detail: 'It is chilly out! Try one of these comforting teas. Ask staff if hot preparation is available.'
+    };
+    if (temp >= 80) return {
+        kind: 'hot',
+        names: [
+            /mango\s*green\s*tea/i, /mango.*passion/i, /peach/i,
+            /lychee/i, /lemonade/i, /strawberry/i, /fruit/i, /smoothie/i
+        ],
+        category: /fruit\s*tea|lemonade|smoothie/i,
+        label: 'Refreshing drinks for today',
+        detail: 'These fruity, refreshing drinks are a good match for warm weather.'
+    };
+    if (Number.isFinite(code) && code >= 51 && code <= 99) return {
+        kind: 'rain',
+        names: [/classic.*milk\s*tea/i, /taro/i, /hokkaido/i, /thai.*milk\s*tea/i, /milk\s*tea/i],
+        category: /milk\s*tea|specialty/i,
+        label: 'Cozy teas for a rainy day',
+        detail: 'A creamy tea can be a nice match for rainy weather.'
+    };
+    return {
+        kind: 'mild',
+        names: [
+            /brown\s*sugar/i, /tiger\s*boba/i, /classic\s*tea/i,
+            /matcha\s*fresh\s*milk/i, /jasmine/i, /green\s*tea/i, /milk\s*tea/i
         ],
         category: /tea|matcha|specialty/i,
         label: 'Tea picks for today',
@@ -71,43 +67,52 @@ function recommendationTheme(current) {
 // Return up to three distinct drinks from the current menu response. Preferred
 // name/ingredient matches are used first, then matching categories, then other
 // real menu entries if needed. No product names or IDs are invented.
+
+// Picks existing menu products only. Cold weather prioritizes explicitly hot
+// options, then tea flavors suitable for a warm drink, never smoothies/iced drinks.
 function pickWeatherDrinks(items, current, limit = 3) {
-    if (!Array.isArray(items) || !items.length ||
-        !Number.isInteger(limit) || limit < 1) return [];
+    if (!Array.isArray(items) || !items.length || !Number.isInteger(limit) || limit < 1) return [];
     const theme = recommendationTheme(current);
     if (!theme) return [];
-
-    const available = items.filter(item =>
-        item &&
+    const available = items.filter(item => item &&
         (typeof item.id === 'number' || typeof item.id === 'string') &&
-        typeof item.name === 'string' && item.name.trim()
-    );
-    if (!available.length) return [];
-
+        typeof item.name === 'string' && item.name.trim());
+    const coldOnly = /\b(iced|ice|smoothie|slush|slushie|frozen|lemonade|frappe|milkshake)\b|fruit\s*tea/i;
+    const eligible = theme.kind === 'cold' ? available.filter(item =>
+        !coldOnly.test(item.name + ' ' + String(item.category || ''))) :
+        theme.kind === 'hot' ? available.filter(item => !/\bhot\b/i.test(item.name)) : available;
     const selected = [];
     const selectedIds = new Set();
-    const add = item => {
-        const key = String(item.id);
-        if (selectedIds.has(key)) return;
-        selectedIds.add(key);
-        selected.push({ item, theme });
-    };
-
+    function add(item) {
+        if (!item || selectedIds.has(String(item.id))) return;
+        selected.push({item, theme});
+        selectedIds.add(String(item.id));
+    }
+    if (theme.kind === 'cold') {
+        // Metadata takes priority when the menu actually specifies hot service.
+        for (const item of eligible) {
+            const temperatures = Array.isArray(item.servingTemperatures) ? item.servingTemperatures : [];
+            if (item.availableHot === true || item.isHot === true ||
+                temperatures.some(t => String(t).toLowerCase() === 'hot') ||
+                /\bhot\b/i.test(item.name)) add(item);
+            if (selected.length >= limit) return selected;
+        }
+    }
     for (const pattern of theme.names) {
-        const match = available.find(item => {
+        const match = eligible.find(item => {
             const ingredients = Array.isArray(item.ingredients) ? item.ingredients.join(' ') : '';
             return pattern.test(item.name + ' ' + ingredients) && !selectedIds.has(String(item.id));
         });
         if (match) add(match);
         if (selected.length >= limit) return selected;
     }
-
-    for (const item of available) {
+    for (const item of eligible) {
         if (theme.category.test(String(item.category || ''))) add(item);
         if (selected.length >= limit) return selected;
     }
-
-    for (const item of available) {
+    // Only use other menu items when the weather is not cold. For cold weather,
+    // misleading cold-only recommendations are worse than showing fewer picks.
+    if (theme.kind !== 'cold') for (const item of eligible) {
         add(item);
         if (selected.length >= limit) break;
     }
@@ -249,10 +254,12 @@ function mountKioskWeather() {
             const summary = formatForecast(data.forecast);
             outlook.textContent = summary ? 'Three-day outlook: ' + summary : '';
             outlook.hidden = !summary;
-            const location = (data.location && data.location.city) || city;
+            const location = [data.location?.city, data.location?.region, data.location?.country]
+                .filter(Boolean).join(', ') || city;
             chip.textContent = weatherIcon(data.current.weatherCode);
             status.textContent = location + ': ' + Math.round(data.current.temperatureF) +
-                '°F · ' + weatherCondition(data.current.weatherCode);
+                '°F · ' + weatherCondition(data.current.weatherCode) +
+                (data.current.time ? ' · ' + data.current.time.replace('T', ' ') + ' local' : '');
             renderSuggestion();
         } catch (error) {
             if (error.name === 'AbortError') return;
@@ -261,7 +268,9 @@ function mountKioskWeather() {
             outlook.textContent = '';
             outlook.hidden = true;
             chip.textContent = '🧋';
-            status.textContent = 'Weather is unavailable right now. You can still order normally.';
+            status.textContent = /multiple cities|city not found/i.test(error.message || '')
+                ? error.message
+                : 'Weather is unavailable right now. You can still order normally.';
             renderSuggestion();
         } finally {
             if (request === currentRequest) {
