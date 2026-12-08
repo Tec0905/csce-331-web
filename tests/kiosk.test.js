@@ -8,6 +8,7 @@ const path = require('node:path');
 const handlers = {};
 const calls = [];
 let failAt = null;
+let waterIsActive = true;
 
 const db = {
     async query(sql, params = []) {
@@ -61,7 +62,7 @@ async function runQuery(sql, params = []) {
                 name: 'Bubble Waffle',
                 category: 'food',
                 base_price: '12.99'
-            }]
+            }].filter(item => item.menu_item_id !== 48 || waterIsActive)
         };
     }
 
@@ -70,7 +71,8 @@ async function runQuery(sql, params = []) {
     }
 
     if (/AS water_id/.test(sql)) {
-        return { rows: [{ water_id: 48 }] };
+        const filtersInactive = /\bis_active\s*=\s*true\b/i.test(sql);
+        return { rows: waterIsActive || !filtersInactive ? [{ water_id: 48 }] : [] };
     }
 
     if (/enum_range/.test(sql)) {
@@ -251,6 +253,27 @@ test('menu offers water on its own, not as a customizable drink', async () => {
     assert.equal(res.response.items.find(item => item.id === 49).blended, true);
     assert.equal(res.response.items.find(item => item.id === 51).blended, true);
     assert.equal(res.response.items.find(item => item.id === 25).blended, false);
+});
+
+test('inactive water is hidden and direct checkout is rejected before writes', async () => {
+    waterIsActive = false;
+    calls.length = 0;
+    try {
+        const menu = fakeRes();
+        await handlers['GET /menu']({}, menu);
+        assert.equal(menu.code, 200);
+        assert.equal(menu.response.water, null);
+        assert.ok(!menu.response.items.some(item => item.id === 48));
+
+        const req = makeOrder();
+        req.body.items[0].menuItemId = 48;
+        const checkout = fakeRes();
+        await handlers['POST /orders'](req, checkout);
+        assert.equal(checkout.code, 400);
+        assert.ok(!calls.some(call => /BEGIN|INSERT INTO orders/.test(call.sql)));
+    } finally {
+        waterIsActive = true;
+    }
 });
 
 test('invalid temperature and ice combinations are rejected before checkout writes', async () => {

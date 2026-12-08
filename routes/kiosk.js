@@ -58,7 +58,8 @@ function isBlended(item) {
 async function getWaterItemId(db) {
     const result = await db.query(
         `SELECT menu_item_id AS water_id FROM menu_items
-         WHERE LOWER(name) = 'water' ORDER BY menu_item_id LIMIT 1`
+         WHERE LOWER(name) = 'water' AND is_active = true
+         ORDER BY menu_item_id LIMIT 1`
     );
     return result.rows[0]?.water_id ?? null;
 }
@@ -198,14 +199,6 @@ function validateOrder(body) {
 // Prices come from the database, never from the browser, so they can't be faked.
 function priceOrder(lines, menuItems, toppings, recipeLines, waterId) {
     return lines.map(line => {
-        if (line.menuItemId === waterId) {
-            return {
-                ...line, ...WATER_CHOICES, extraToppings: [], removedToppingIds: [],
-                unitPriceCents: 0, sugarLevel: WATER_CHOICES.sugar, extraSugar: false,
-                temperature: null, preparation: { kind: 'water' }
-            };
-        }
-
         const menuItem = menuItems.find(item => {
             return item.menu_item_id === line.menuItemId;
         });
@@ -214,6 +207,14 @@ function priceOrder(lines, menuItems, toppings, recipeLines, waterId) {
             throw new InvalidOrderError(
                 'A drink in this order is no longer available.'
             );
+        }
+
+        if (line.menuItemId === waterId) {
+            return {
+                ...line, ...WATER_CHOICES, extraToppings: [], removedToppingIds: [],
+                unitPriceCents: 0, sugarLevel: WATER_CHOICES.sugar, extraSugar: false,
+                temperature: null, preparation: { kind: 'water' }
+            };
         }
 
         if (/food|snack|dessert/i.test(menuItem.category)) {
