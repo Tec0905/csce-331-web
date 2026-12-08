@@ -35,8 +35,22 @@ async function runQuery(sql, params = []) {
                 name: 'Coffee w/ Ice Cream',
                 category: 'coffee',
                 base_price: '6.75'
+            }, {
+                // As if a manager switched water on with a price.
+                menu_item_id: 48,
+                name: 'water',
+                category: 'Specialty',
+                base_price: '0.10'
             }]
         };
+    }
+
+    if (/SUM\(oi.quantity\) DESC/.test(sql)) {
+        return { rows: [] };
+    }
+
+    if (/AS water_id/.test(sql)) {
+        return { rows: [{ water_id: 48 }] };
     }
 
     if (/SELECT i.inventory_id, i.name, i.unit/.test(sql)) {
@@ -167,6 +181,48 @@ test('checkout inserts order and items and commits', async () => {
     assert.ok(calls.some(c => /INSERT INTO order_items/.test(c.sql)));
     assert.ok(calls.some(c => /INSERT INTO kitchen_inventory_pending/.test(c.sql)));
     assert.ok(calls.some(c => c.sql === 'COMMIT'));
+});
+
+test('water is free and saved plain, whatever the browser sends', async () => {
+    calls.length = 0;
+    failAt = null;
+
+    const req = makeOrder();
+    req.body.items.push({
+        menuItemId: 48,
+        quantity: 2,
+        size: 'L',
+        sugar: 'Extra',
+        ice: 'none',
+        toppingIds: [25]
+    });
+
+    const res = fakeRes();
+    await handlers['POST /orders'](req, res);
+
+    assert.equal(res.code, 201);
+    // Only the coffee is charged: $6.75 plus tax.
+    assert.equal(res.response.subtotal, '6.75');
+
+    const waterLine = calls.find(c => {
+        return /INSERT INTO order_items/.test(c.sql) && c.params[1] === 48;
+    });
+    // order_id, menu_item_id, quantity, size, sugar, ice, unit_price, extra_sugar
+    assert.deepEqual(waterLine.params, [123, 48, 2, 'M', '0%', 'regular', '0.00', false]);
+});
+
+test('menu offers water on its own, not as a customizable drink', async () => {
+    const res = fakeRes();
+    await handlers['GET /menu']({}, res);
+
+    assert.equal(res.code, 200);
+    assert.deepEqual(res.response.water, {
+        id: 48,
+        name: 'Water',
+        price: 0,
+        choices: { size: 'M', sugar: '0%', ice: 'regular' }
+    });
+    assert.ok(!res.response.items.some(item => item.id === 48));
 });
 
 test('checkout rolls back if order item insert fails', async () => {

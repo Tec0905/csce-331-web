@@ -222,6 +222,12 @@ main {
     background: var(--primary-dark);
 }
 
+/* Water goes straight into the order, so its button shows a plus, not the
+   customize sliders that visual-cues.css puts on other add buttons. */
+.add-button.quick-add {
+    --icon: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2.4'%20stroke-linecap='round'%3E%3Cpath%20d='M12%205v14M5%2012h14'/%3E%3C/svg%3E");
+}
+
 /* Cup illustration */
 .cup-straw {
     stroke: var(--primary);
