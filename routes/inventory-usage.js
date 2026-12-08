@@ -36,6 +36,8 @@ const USED_FILTER = `NOT EXISTS (
 // kitchen_inventory_pending: one row per new order, owed to inventory. The kitchen
 //   deletes it when it deducts, and only the call that deletes it deducts.
 // kitchen_inventory_deductions: one row per order already deducted (a record).
+// order_skipped_ingredients: an included topping the customer left out (such as
+//   "no pearls"), as the amount the recipe would have used. Taken off the usage.
 // order_extra_toppings: extras are chosen per drink at checkout but the order
 //   tables don't store them, so the amounts are kept here for the kitchen step.
 let tablesReady;
@@ -53,6 +55,13 @@ function ensureTables() {
                     deducted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
                 )`);
             await pool.query(`
+                CREATE TABLE IF NOT EXISTS order_skipped_ingredients (
+                    order_id BIGINT NOT NULL REFERENCES orders(order_id) ON DELETE CASCADE,
+                    inventory_id BIGINT NOT NULL,
+                    amount_skipped NUMERIC NOT NULL,
+                    PRIMARY KEY (order_id, inventory_id)
+                )`);
+            await pool.query(`
                 CREATE TABLE IF NOT EXISTS order_extra_toppings (
                     order_id BIGINT NOT NULL REFERENCES orders(order_id) ON DELETE CASCADE,
                     topping_id BIGINT NOT NULL,
@@ -66,12 +75,59 @@ function ensureTables() {
     return tablesReady;
 }
 
+// SQL for what the recipes used, one row per order and ingredient, with any
+// included topping the customer left out taken off. Reports, restock estimates
+// and the kitchen deduction all use it, so they always agree. whereSql is the
+// caller's filter on the orders alias "o" (its $ placeholders are passed through).
+function usedByOrderSql(whereSql) {
+    return `SELECT o.order_id, inv.inventory_id, inv.name, inv.category, inv.unit,
+            GREATEST(
+                SUM(oi.quantity * mii.quantity_used * ${sugarFactorSql('inv', 'oi')})
+                    - COALESCE(MAX(sk.amount_skipped), 0),
+                0
+            ) AS used
+        FROM orders o
+        JOIN order_items oi ON oi.order_id = o.order_id
+        JOIN menu_item_ingredients mii ON mii.menu_item_id = oi.menu_item_id
+        JOIN inventory inv ON inv.inventory_id = mii.inventory_id
+        LEFT JOIN order_skipped_ingredients sk
+            ON sk.order_id = o.order_id AND sk.inventory_id = inv.inventory_id
+        WHERE ${whereSql}
+        GROUP BY o.order_id, inv.inventory_id, inv.name, inv.category, inv.unit`;
+}
+
 // Called inside the checkout transaction, so it is saved with the order.
 async function recordPending(client, orderId, pricedLines) {
     await client.query(
         'INSERT INTO kitchen_inventory_pending (order_id) VALUES ($1)',
         [orderId]
     );
+
+    // Included toppings the customer left out: the recipe amount is not used.
+    const skipped = new Map();
+
+    for (const line of pricedLines) {
+        for (const toppingId of line.removedToppingIds) {
+            const recipe = await client.query(
+                `SELECT quantity_used FROM menu_item_ingredients
+                 WHERE menu_item_id = $1 AND inventory_id = $2`,
+                [line.menuItemId, toppingId]
+            );
+
+            if (recipe.rowCount === 0) continue;
+
+            const amount = Number(recipe.rows[0].quantity_used) * line.quantity;
+            skipped.set(toppingId, (skipped.get(toppingId) || 0) + amount);
+        }
+    }
+
+    for (const [inventoryId, amount] of skipped) {
+        await client.query(
+            `INSERT INTO order_skipped_ingredients (order_id, inventory_id, amount_skipped)
+             VALUES ($1, $2, $3)`,
+            [orderId, inventoryId, amount]
+        );
+    }
 
     for (const line of pricedLines) {
         for (const topping of line.extraToppings) {
@@ -104,13 +160,9 @@ async function deductForOrder(client, orderId) {
         `UPDATE inventory i
          SET quantity_on_hand = GREATEST(i.quantity_on_hand - u.used, 0)
          FROM (
-             SELECT mii.inventory_id,
-                    SUM(oi.quantity * mii.quantity_used * ${sugarFactorSql('inv', 'oi')}) AS used
-             FROM order_items oi
-             JOIN menu_item_ingredients mii ON mii.menu_item_id = oi.menu_item_id
-             JOIN inventory inv ON inv.inventory_id = mii.inventory_id
-             WHERE oi.order_id = $1
-             GROUP BY mii.inventory_id
+             SELECT x.inventory_id, SUM(x.used) AS used
+             FROM (${usedByOrderSql('o.order_id = $1')}) x
+             GROUP BY x.inventory_id
          ) u
          WHERE u.inventory_id = i.inventory_id`,
         [orderId]
@@ -132,4 +184,4 @@ async function deductForOrder(client, orderId) {
     return true;
 }
 
-module.exports = { DEDUCT_WHEN, USED_FILTER, sugarFactorSql, ensureTables, recordPending, deductForOrder };
+module.exports = { DEDUCT_WHEN, USED_FILTER, sugarFactorSql, usedByOrderSql, ensureTables, recordPending, deductForOrder };

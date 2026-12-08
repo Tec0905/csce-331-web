@@ -92,7 +92,8 @@ function noIceId() {
 
 function lineKey(line) {
     return [line.item.id, line.temp, line.size, line.sugar, line.ice,
-        [...line.extras].sort().join(',')].join('|');
+        [...line.extras].sort().join(','),
+        [...line.removed].sort().join(',')].join('|');
 }
 
 function selectedLine() {
@@ -109,6 +110,7 @@ function addDrink(item) {
         ice: defaults.ice,
         temp: 'Cold',
         extras: [],
+        removed: [],
         qty: 1
     };
 
@@ -172,6 +174,11 @@ function choiceSummary(line) {
     line.extras.forEach(id => {
         const topping = state.menu.toppings.find(option => option.id === id);
         if (topping) parts.push('+ ' + topping.name);
+    });
+
+    line.removed.forEach(id => {
+        const topping = state.menu.toppings.find(option => option.id === id);
+        if (topping) parts.push('No ' + topping.name);
     });
 
     return parts.join(' · ');
@@ -319,13 +326,22 @@ function renderOptions() {
         optionGroup('Toppings', menu.toppings.map(topping => {
             const included = line.item.includedToppingIds.includes(topping.id);
             const picked = line.extras.includes(topping.id);
+            const removed = line.removed.includes(topping.id);
 
+            // An included topping (such as pearls) can be tapped off for "no pearls".
             return optionButton(
                 topping.name,
-                included ? 'Included' : '+' + money(toCents(topping.price)),
-                included || picked,
-                included,
+                included ? (removed ? 'Left out' : 'Included') : '+' + money(toCents(topping.price)),
+                included ? !removed : picked,
+                false,
                 () => update(() => {
+                    if (included) {
+                        line.removed = removed
+                            ? line.removed.filter(id => id !== topping.id)
+                            : [...line.removed, topping.id];
+                        return;
+                    }
+
                     line.extras = picked
                         ? line.extras.filter(id => id !== topping.id)
                         : [...line.extras, topping.id];
@@ -443,7 +459,8 @@ async function submitOrder() {
             sugar: line.sugar,
             ice: line.temp === 'Hot' ? (noIceId() || line.ice) : line.ice,
             temperature: line.temp.toLowerCase(),
-            toppingIds: line.extras
+            toppingIds: line.extras,
+            removedToppingIds: line.removed
         }))
     };
 
