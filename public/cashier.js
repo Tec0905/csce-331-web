@@ -44,6 +44,12 @@ function make(tag, className, text) {
     return node;
 }
 
+function isFoodItem(item) {
+    const category = String(item?.category || "").trim().toLowerCase();
+    const type = String(item?.type || item?.itemType || "").trim().toLowerCase();
+    return type === "food" || /food|snack|dessert/.test(category);
+}
+
 function showNotice(message, isError) {
     clearTimeout(noticeTimer);
     noticeEl.textContent = message;
@@ -125,7 +131,7 @@ function addDrink(item) {
         state.selectedUid = fresh.uid;
     }
 
-    state.optionsOpen = true;
+    state.optionsOpen = !isFoodItem(item);
     renderTicket();
     renderOptions();
 }
@@ -165,6 +171,8 @@ function clearOrder() {
 }
 
 function choiceSummary(line) {
+    if (isFoodItem(line.item)) return "";
+
     const parts = [line.temp, sizeInfo(line.size).label, line.sugar + ' sugar'];
 
     if (line.temp === 'Cold') {
@@ -189,7 +197,7 @@ function renderTicket() {
 
     if (state.lines.length === 0) {
         ticketLinesEl.append(make('div', 'ticket-empty',
-            'No drinks yet. Tap a drink to add it.'));
+            'No items yet. Tap an item to add it.'));
     }
 
     state.lines.forEach(line => {
@@ -199,6 +207,7 @@ function renderTicket() {
         row.setAttribute('role', 'button');
 
         const select = () => {
+            if (isFoodItem(line.item)) return;
             state.selectedUid = line.uid;
             state.optionsOpen = true;
             renderTicket();
@@ -241,7 +250,7 @@ function renderTicket() {
     const count = state.lines.reduce((sum, line) => sum + line.qty, 0);
     const { subtotal, tax, total } = totals();
 
-    el('item-count').textContent = count + (count === 1 ? ' drink' : ' drinks');
+    el('item-count').textContent = count + (count === 1 ? ' item' : ' items');
     el('subtotal').textContent = money(subtotal);
     el('tax').textContent = money(tax);
     el('total').textContent = money(total);
@@ -282,7 +291,7 @@ function renderOptions() {
     optionsPaneEl.replaceChildren();
     const line = selectedLine();
 
-    modalEl.hidden = !(line && state.optionsOpen);
+    modalEl.hidden = !(line && state.optionsOpen && !isFoodItem(line.item));
     if (modalEl.hidden) return;
 
     const update = change => {
@@ -379,10 +388,14 @@ function categoryColor(name) {
 }
 
 function drinkThumb(item, color) {
-    const placeholder = make('span', 'drink-thumb placeholder', item.name.charAt(0));
+    const placeholder = make(
+        'span',
+        'drink-thumb placeholder',
+        isFoodItem(item) ? '🧇' : item.name.charAt(0)
+    );
     placeholder.style.background = color;
 
-    const url = item.image || item.imageUrl || item.img;
+    const url = item.image || item.imageUrl || item.image_url || item.img;
     if (!url) return placeholder;
 
     const img = make('img', 'drink-thumb');

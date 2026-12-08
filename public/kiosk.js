@@ -104,6 +104,16 @@ function findOption(options, id) {
     return options.find(option => option.id === id);
 }
 
+function isFoodItem(item) {
+    const category = String(item?.category || "").trim().toLowerCase();
+    const type = String(item?.type || item?.itemType || "").trim().toLowerCase();
+    return type === "food" || /food|snack|dessert/.test(category);
+}
+
+function getMenuImageUrl(item) {
+    return item.image || item.imageUrl || item.image_url || item.img || "";
+}
+
 function describeRecipe(item) {
     return item.ingredients.join(", ");
 }
@@ -136,7 +146,9 @@ function getUnitPrice(item, choices) {
         toppingTotal;
 }
 
-function describeCustomization(choices) {
+function describeCustomization(choices, item = null) {
+    if (item && isFoodItem(item)) return "";
+
     const toppingNames = choices.toppings.map(id => {
         return "+ " + findOption(shop.toppings, id).name;
     });
@@ -272,8 +284,35 @@ function renderMenu() {
 
         const image = document.createElement("div");
         image.className = "item-image";
-        image.innerHTML = createCupSvg(item, getDefaultCustomization());
-        image.setAttribute("aria-hidden", "true");
+
+        if (isFoodItem(item)) {
+            image.style.display = "grid";
+            image.style.placeItems = "center";
+            image.style.overflow = "hidden";
+            image.style.fontSize = "4rem";
+            const imageUrl = getMenuImageUrl(item);
+            if (imageUrl) {
+                const foodImage = document.createElement("img");
+                foodImage.className = "food-item-image";
+                foodImage.src = imageUrl;
+                foodImage.alt = item.name;
+                foodImage.loading = "lazy";
+                foodImage.style.width = "100%";
+                foodImage.style.height = "100%";
+                foodImage.style.objectFit = "cover";
+                foodImage.addEventListener("error", () => {
+                    foodImage.replaceWith(document.createTextNode("🧇"));
+                });
+                image.appendChild(foodImage);
+            } else {
+                image.classList.add("food-image-placeholder");
+                image.textContent = "🧇";
+                image.setAttribute("aria-label", item.name);
+            }
+        } else {
+            image.innerHTML = createCupSvg(item, getDefaultCustomization());
+            image.setAttribute("aria-hidden", "true");
+        }
 
         const name = document.createElement("h3");
         name.textContent = item.name;
@@ -291,11 +330,18 @@ function renderMenu() {
         const customizeButton = document.createElement("button");
         customizeButton.type = "button";
         customizeButton.className = "add-button";
-        customizeButton.textContent = "Customize";
-        customizeButton.setAttribute("aria-label", "Customize " + item.name);
+        customizeButton.textContent = isFoodItem(item) ? "Add to order" : "Customize";
+        customizeButton.setAttribute(
+            "aria-label",
+            (isFoodItem(item) ? "Add " : "Customize ") + item.name
+        );
 
         customizeButton.addEventListener("click", () => {
-            openCustomizer(item);
+            if (isFoodItem(item)) {
+                addToOrder(item, getDefaultCustomization());
+            } else {
+                openCustomizer(item);
+            }
         });
 
         bottom.append(price, customizeButton);
@@ -483,6 +529,11 @@ function updateCustomizerSummary() {
 }
 
 function openCustomizer(item) {
+    if (isFoodItem(item)) {
+        addToOrder(item, getDefaultCustomization());
+        return;
+    }
+
     customizingItem = item;
     customization = getDefaultCustomization();
 
@@ -557,7 +608,7 @@ function renderOrder() {
         const empty = document.createElement("div");
         empty.className = "empty-order";
         empty.innerHTML =
-            '<div class="icon" aria-hidden="true">🧋</div>' +
+            '<div class="icon" aria-hidden="true">🍽️</div>' +
             '<strong>Your order is empty</strong>' +
             '<div>Add something delicious!</div>';
         orderItems.appendChild(empty);
@@ -572,7 +623,7 @@ function renderOrder() {
             name.className = "order-item-name";
             name.textContent = item.name;
 
-            const choiceText = describeCustomization(choices);
+            const choiceText = describeCustomization(choices, item);
 
             const choiceSummary = document.createElement("div");
             choiceSummary.className = "order-item-choices";
