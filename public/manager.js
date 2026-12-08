@@ -1024,6 +1024,7 @@ function openInventoryDialog() {
     $('inventory-name').value = '';
     $('inventory-category').value = '';
     $('inventory-on-hand').value = '0';
+    $('inventory-threshold').value = '0';
     $('inventory-form-error').textContent = '';
  
     $('inventory-dialog').showModal();
@@ -1036,7 +1037,10 @@ $('inventory-form').addEventListener('submit', async event => {
     error.textContent = '';
  
     try {
-        checkRequired(['inventory-name', 'inventory-category', 'inventory-on-hand']);
+        checkRequired([
+            'inventory-name', 'inventory-category',
+            'inventory-on-hand', 'inventory-threshold'
+        ]);
  
         const name = $('inventory-name').value.trim();
  
@@ -1046,7 +1050,8 @@ $('inventory-form').addEventListener('submit', async event => {
                 name,
                 category: $('inventory-category').value,
                 unit: $('inventory-unit').value,
-                onHand: Number($('inventory-on-hand').value)
+                onHand: Number($('inventory-on-hand').value),
+                threshold: Number($('inventory-threshold').value)
             }
         });
  
