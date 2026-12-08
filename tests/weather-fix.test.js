@@ -55,14 +55,42 @@ test('ambiguous bare city refuses to silently pick the wrong state/country', asy
     await assert.rejects(getWeather('Paris', async () => geo), error =>
         error.status === 409 && /City, State/.test(error.message));
 });
-test('qualified city searches ask geocoder for the state and use its coordinates', async () => {
+test('city plus state abbreviation selects the correct matching coordinates', async () => {
     const urls = [];
-    const geo = {results:[{name:'Paris', admin1:'Texas',country:'United States',latitude:33.66,longitude:-95.55}]};
-    const result = await getWeather('Paris, Texas', async url => {
+    const geo = {results:[
+        {name:'Paris', admin1:'Ile-de-France',country:'France',latitude:48.85,longitude:2.35},
+        {name:'Paris', admin1:'Texas',country:'United States',latitude:33.66,longitude:-95.55}
+    ]};
+    const result = await getWeather('Paris, TX', async url => {
         urls.push(new URL(url)); return urls.length === 1 ? geo : forecast;
     });
-    assert.equal(urls[0].searchParams.get('name'),'Paris, Texas');
-    assert.equal(urls[0].searchParams.get('count'),'20');
+    assert.equal(urls[0].searchParams.get('name'),'Paris');
+    assert.equal(urls[0].searchParams.get('count'),'100');
     assert.equal(urls[1].searchParams.get('latitude'),'33.66');
     assert.equal(result.location.region,'Texas');
+});
+
+
+test('full state names also select the matching city result', async () => {
+    const urls = [];
+    const geo = {results:[
+        {name:'Paris', admin1:'Ile-de-France', country:'France', latitude:48.85, longitude:2.35},
+        {name:'Paris', admin1:'Texas', country:'United States', latitude:33.66, longitude:-95.55}
+    ]};
+    const result = await getWeather('Paris, Texas', async url => {
+        urls.push(new URL(url));
+        return urls.length === 1 ? geo : forecast;
+    });
+    assert.equal(urls[0].searchParams.get('name'), 'Paris');
+    assert.equal(urls[1].searchParams.get('latitude'), '33.66');
+    assert.equal(result.location.region, 'Texas');
+});
+
+test('a city with a mismatched state does not silently use another state', async () => {
+    const geo = {results:[
+        {name:'Paris', admin1:'Texas', country:'United States', latitude:33.66, longitude:-95.55},
+        {name:'Paris', admin1:'Ile-de-France', country:'France', latitude:48.85, longitude:2.35}
+    ]};
+    await assert.rejects(getWeather('Paris, California', async () => geo),
+        error => error.status === 404 && /City not found in California/i.test(error.message));
 });

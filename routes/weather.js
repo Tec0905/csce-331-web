@@ -15,6 +15,8 @@ class WeatherError extends Error {
     }
 }
 
+
+
 function normalizeCity(value) {
     if (value === undefined) return DEFAULT_CITY;
     if (typeof value !== 'string') throw new WeatherError('Enter a valid city.', 400);
@@ -24,6 +26,84 @@ function normalizeCity(value) {
     }
     return city;
 }
+
+function normalizePlaceText(value) {
+    return String(value || '').normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+}
+
+const US_STATES = Object.freeze({
+    Alabama: 'AL', Alaska: 'AK', Arizona: 'AZ', Arkansas: 'AR',
+    California: 'CA', Colorado: 'CO', Connecticut: 'CT', Delaware: 'DE',
+    Florida: 'FL', Georgia: 'GA', Hawaii: 'HI', Idaho: 'ID',
+    Illinois: 'IL', Indiana: 'IN', Iowa: 'IA', Kansas: 'KS',
+    Kentucky: 'KY', Louisiana: 'LA', Maine: 'ME', Maryland: 'MD',
+    Massachusetts: 'MA', Michigan: 'MI', Minnesota: 'MN', Mississippi: 'MS',
+    Missouri: 'MO', Montana: 'MT', Nebraska: 'NE', Nevada: 'NV',
+    'New Hampshire': 'NH', 'New Jersey': 'NJ', 'New Mexico': 'NM',
+    'New York': 'NY', 'North Carolina': 'NC', 'North Dakota': 'ND',
+    Ohio: 'OH', Oklahoma: 'OK', Oregon: 'OR', Pennsylvania: 'PA',
+    'Rhode Island': 'RI', 'South Carolina': 'SC', 'South Dakota': 'SD',
+    Tennessee: 'TN', Texas: 'TX', Utah: 'UT', Vermont: 'VT',
+    Virginia: 'VA', Washington: 'WA', 'West Virginia': 'WV',
+    Wisconsin: 'WI', Wyoming: 'WY', 'District of Columbia': 'DC'
+});
+
+const STATE_ALIASES = Object.freeze(Object.entries(US_STATES).reduce((result, [name, code]) => {
+    result[normalizePlaceText(name)] = name;
+    result[code.toLowerCase()] = name;
+    return result;
+}, {}));
+
+const COUNTRY_ALIASES = Object.freeze({
+    us: 'united states',
+    usa: 'united states',
+    'united states of america': 'united states',
+    uk: 'united kingdom',
+    'u k': 'united kingdom'
+});
+
+function parseLocation(value) {
+    const normalized = normalizeCity(value);
+    const parts = normalized.split(',');
+    const city = parts.shift().trim();
+    const qualifier = parts.join(',').trim();
+
+    if (city.length < 2) {
+        throw new WeatherError('Enter a valid city name.', 400);
+    }
+    if (normalized.includes(',') && !qualifier) {
+        throw new WeatherError('Enter a city, or a city followed by a state.', 400);
+    }
+
+    const state = qualifier ? STATE_ALIASES[normalizePlaceText(qualifier)] || null : null;
+    return {
+        city,
+        state,
+        country: qualifier && !state ? qualifier : null,
+        qualifier
+    };
+}
+
+function placeMatchesState(place, state) {
+    const target = normalizePlaceText(state);
+    const admin1 = normalizePlaceText(place.admin1);
+    const admin1Code = normalizePlaceText(place.admin1_code).replace(/\s/g, '');
+    const code = US_STATES[state];
+    return admin1 === target || Boolean(code && admin1Code.endsWith(code.toLowerCase()));
+}
+
+function placeMatchesCountry(place, country) {
+    const raw = normalizePlaceText(country);
+    const target = COUNTRY_ALIASES[raw] || raw;
+    const placeName = normalizePlaceText(place.country);
+    const placeCode = normalizePlaceText(place.country_code).replace(/\s/g, '');
+    return placeName === target || placeCode === raw.replace(/\s/g, '');
+}
+
 
 async function fetchJson(url) {
     const response = await fetch(url, { signal: AbortSignal.timeout(8000),
@@ -37,29 +117,51 @@ function finiteNumber(value) {
 }
 
 
+
+
 // Prevent silent selection of another state/country for ambiguous city names.
-// Open-Meteo handles a qualifier like "Paris, Texas" or "Paris, France".
-function selectPlace(city, places) {
-    const name = city.split(',')[0].trim().toLocaleLowerCase();
+// Also enforce the optional state or country qualifier when one is supplied.
+function selectPlace(location, places) {
     const exact = places.filter(place => typeof place.name === 'string' &&
-        place.name.toLocaleLowerCase() === name);
-    if (!city.includes(',') && exact.length > 1) {
-        const placesFound = new Set(exact.map(p =>
-            [String(p.admin1 || ''), String(p.country || '')].join('|').toLocaleLowerCase()));
-        if (placesFound.size > 1) {
-            throw new WeatherError('Multiple cities match. Enter City, State or City, Country (for example, Paris, Texas).', 409);
+        normalizePlaceText(place.name) === normalizePlaceText(location.city));
+
+    if (location.state || location.country) {
+        const matches = exact.filter(place => location.state
+            ? placeMatchesState(place, location.state)
+            : placeMatchesCountry(place, location.country));
+
+        if (!matches.length) {
+            throw new WeatherError(
+                'City not found in ' + location.qualifier + '. Check the city and state, then try again.',
+                404
+            );
+        }
+        return matches[0];
+    }
+
+    if (exact.length > 1) {
+        const distinctPlaces = new Set(exact.map(place =>
+            [normalizePlaceText(place.admin1), normalizePlaceText(place.country)].join('|')
+        ));
+        if (distinctPlaces.size > 1) {
+            throw new WeatherError(
+                'Multiple cities match. Enter City, State or City, Country (for example, Houston, TX).',
+                409
+            );
         }
     }
+
     return exact[0] || places[0] || null;
 }
 
 async function getWeather(city, request = fetchJson) {
     const geoURL = new URL('https://geocoding-api.open-meteo.com/v1/search');
-    geoURL.search = new URLSearchParams({ name: city, count: '20', language: 'en', format: 'json' }).toString();
+    const requestedLocation = parseLocation(city);
+    geoURL.search = new URLSearchParams({ name: requestedLocation.city, count: '100', language: 'en', format: 'json' }).toString();
     const geo = await request(geoURL.toString());
     const places = Array.isArray(geo?.results) ? geo.results : [];
     // Prefer an exact city name, rather than an unrelated fuzzy match.
-    const place = selectPlace(city, places);
+    const place = selectPlace(requestedLocation, places);
     if (!place) throw new WeatherError('City not found. Try a different city.', 404);
     if (finiteNumber(place.latitude) === null || finiteNumber(place.longitude) === null) {
         throw new WeatherError('Invalid location returned by the weather service.');
@@ -134,4 +236,4 @@ router.get('/', async (req, res) => {
 });
 
 module.exports = router;
-module.exports._testing = { normalizeCity, getWeather, WeatherError, cache };
+module.exports._testing = { normalizeCity, parseLocation, selectPlace, getWeather, WeatherError, cache };
