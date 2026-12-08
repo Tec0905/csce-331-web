@@ -83,7 +83,7 @@
                     <form id="kiosk-weather-form" class="kiosk-weather-form" role="search">
                         <label for="kiosk-weather-city">City</label>
                         <input id="kiosk-weather-city" name="city" type="text"
-                               maxlength="60" value="College Station"
+                               maxlength="60" value="College Station, Texas" placeholder="e.g. Houston or Houston, TX" title="Enter a city, or add a state after a comma (e.g. Houston, TX)"
                                autocomplete="address-level2" required>
                         <button type="submit" id="kiosk-weather-search">Check weather</button>
                     </form>
@@ -96,8 +96,8 @@
                         <p id="kiosk-weather-pick" class="kiosk-weather-pick">Your next favorite tea</p>
                         <p id="kiosk-weather-description" class="kiosk-weather-description">
                             Find a drink inspired by the weather.</p>
-                        <button id="kiosk-weather-customize" class="kiosk-weather-customize"
-                                type="button" hidden>Customize drink</button>
+                        <button id="kiosk-weather-customize" class="kiosk-weather-customize" type="button" hidden>Customize drink</button>
+                        <div id="kiosk-weather-recommendations" class="kiosk-weather-recommendations" role="list" aria-label="Weather-based drink recommendations"></div>
                     </div>
                 </div>
                 <div id="kiosk-weather-outlook" class="kiosk-weather-outlook"

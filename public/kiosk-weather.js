@@ -15,62 +15,126 @@ function weatherCondition(code) {
     return 'Changing conditions';
 }
 
+
 function recommendationTheme(current) {
     if (!current || !Number.isFinite(current.temperatureF)) return null;
+    const temp = current.temperatureF;
     const code = current.weatherCode;
-    const precipitation = (code >= 51 && code <= 99);
-    if (precipitation || current.temperatureF <= 55) {
-        return {
-            names: [/milk\s*tea/i, /taro/i, /chai/i, /brown\s*sugar/i, /oolong/i],
-            category: /milk|classic|tea/i,
-            label: 'Cozy drink for today',
-            detail: 'A creamy tea sounds good in cooler or wet weather.'
-        };
-    }
-    if (current.temperatureF >= 80) {
-        return {
-            names: [/fruit/i, /mango/i, /passion/i, /peach/i, /lychee/i, /strawberry/i, /lemon/i],
-            category: /fruit|refresh/i,
-            label: 'Refreshing pick for today',
-            detail: 'Try something refreshing during the heat.'
-        };
-    }
+    // Cold temperatures must take priority over rain, and a hot rainy day
+    // should still get refreshing drinks rather than cold-weather picks.
+    if (temp <= 45) return {
+        kind: 'cold',
+        names: [
+            /\bhot\b/i, /\bchai\b/i, /\bginger\b/i, /\bhot\s*chocolate\b/i,
+            /\bmatcha\b/i, /\bclassic.*milk\s*tea\b/i,
+            /\bblack\s*tea\b/i, /\boolong\b/i, /\bjasmine\b/i,
+            /\bgreen\s*tea\b/i, /\btaro\b/i, /\bthai.*milk\s*tea\b/i,
+            /\bmilk\s*tea\b/i
+        ],
+        category: /tea|matcha|coffee|cocoa|chocolate/i,
+        label: 'Hot drink picks for cold weather',
+        detail: "It's cold today. Try one of these warming teas!"
+    };
+    if (temp >= 80) return {
+        kind: 'hot',
+        names: [
+            /mango\s*green\s*tea/i, /mango.*passion/i, /peach/i,
+            /lychee/i, /lemonade/i, /strawberry/i, /fruit/i, /smoothie/i
+        ],
+        category: /fruit\s*tea|lemonade|smoothie/i,
+        label: 'Refreshing drinks for today',
+        detail: "It's hot today. Cool off with one of these refreshing drinks!"
+    };
+    if (Number.isFinite(code) && code >= 51 && code <= 99) return {
+        kind: 'rain',
+        names: [/classic.*milk\s*tea/i, /taro/i, /hokkaido/i, /thai.*milk\s*tea/i, /milk\s*tea/i],
+        category: /milk\s*tea|specialty/i,
+        label: 'Cozy teas for a rainy day',
+        detail: 'A creamy tea can be a nice match for rainy weather.'
+    };
     return {
-        names: [/brown\s*sugar/i, /classic/i, /jasmine/i, /green\s*tea/i, /milk\s*tea/i],
-        category: /tea|popular/i,
-        label: 'Tea pick for today',
-        detail: 'A favorite tea is a great match for mild weather.'
+        kind: 'mild',
+        names: [
+            /brown\s*sugar/i, /tiger\s*boba/i, /classic\s*tea/i,
+            /matcha\s*fresh\s*milk/i, /jasmine/i, /green\s*tea/i, /milk\s*tea/i
+        ],
+        category: /tea|matcha|specialty/i,
+        label: 'Tea picks for today',
+        detail: 'These familiar tea favorites are a good match for mild weather.'
     };
 }
 
-// Recommend ONLY an actual item returned by the active Kiosk menu API.
-function pickWeatherDrink(items, current) {
-    if (!Array.isArray(items) || !items.length) return null;
+// Return up to three distinct drinks from the current menu response. Preferred
+// name/ingredient matches are used first, then matching categories, then other
+// real menu entries if needed. No product names or IDs are invented.
+
+// Picks existing menu products only. Cold weather prioritizes explicitly hot
+// options, then tea flavors suitable for a warm drink, never smoothies/iced drinks.
+function pickWeatherDrinks(items, current, limit = 3) {
+    if (!Array.isArray(items) || !items.length || !Number.isInteger(limit) || limit < 1) return [];
     const theme = recommendationTheme(current);
-    if (!theme) return null;
-    const available = items.filter(item => item && (typeof item.id === 'number' || typeof item.id === 'string') && typeof item.name === 'string');
-    if (!available.length) return null;
-    for (const pattern of theme.names) {
-        const hit = available.find(item => pattern.test(item.name));
-        if (hit) return { item: hit, theme };
+    if (!theme) return [];
+    const available = items.filter(item => item &&
+        (typeof item.id === 'number' || typeof item.id === 'string') &&
+        typeof item.name === 'string' && item.name.trim());
+    const coldOnly = /\b(iced|ice|smoothie|slush|slushie|frozen|lemonade|frappe|milkshake)\b|fruit\s*tea/i;
+    const eligible = theme.kind === 'cold' ? available.filter(item =>
+        !coldOnly.test(item.name + ' ' + String(item.category || ''))) :
+        theme.kind === 'hot' ? available.filter(item => !/\bhot\b/i.test(item.name)) : available;
+    const selected = [];
+    const selectedIds = new Set();
+    function add(item) {
+        if (!item || selectedIds.has(String(item.id))) return;
+        selected.push({item, theme});
+        selectedIds.add(String(item.id));
     }
-    const categoryHit = available.find(item => theme.category.test(String(item.category || '')));
-    return { item: categoryHit || available[0], theme };
+    if (theme.kind === 'cold') {
+        // Metadata takes priority when the menu actually specifies hot service.
+        for (const item of eligible) {
+            const temperatures = Array.isArray(item.servingTemperatures) ? item.servingTemperatures : [];
+            if (item.availableHot === true || item.isHot === true ||
+                temperatures.some(t => String(t).toLowerCase() === 'hot') ||
+                /\bhot\b/i.test(item.name)) add(item);
+            if (selected.length >= limit) return selected;
+        }
+    }
+    for (const pattern of theme.names) {
+        const match = eligible.find(item => {
+            const ingredients = Array.isArray(item.ingredients) ? item.ingredients.join(' ') : '';
+            return pattern.test(item.name + ' ' + ingredients) && !selectedIds.has(String(item.id));
+        });
+        if (match) add(match);
+        if (selected.length >= limit) return selected;
+    }
+    for (const item of eligible) {
+        if (theme.category.test(String(item.category || ''))) add(item);
+        if (selected.length >= limit) return selected;
+    }
+    // Only use other menu items when the weather is not cold. For cold weather,
+    // misleading cold-only recommendations are worse than showing fewer picks.
+    if (theme.kind !== 'cold') for (const item of eligible) {
+        add(item);
+        if (selected.length >= limit) break;
+    }
+    return selected;
 }
 
-// The server returns a three-day forecast; show a concise glance without
-// moving customers to a separate page. Invalid days are skipped safely.
+// Backwards-compatible single-pick helper for existing callers and tests.
+function pickWeatherDrink(items, current) {
+    return pickWeatherDrinks(items, current, 1)[0] || null;
+}
+
 function formatForecast(days) {
     if (!Array.isArray(days)) return '';
     return days.slice(0, 3).filter(day =>
         day && typeof day.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day.date)
     ).map(day => {
-        const date = new Date(`${day.date}T12:00:00`);
+        const date = new Date(day.date + 'T12:00:00');
         const label = Number.isNaN(date.getTime()) ? day.date :
             date.toLocaleDateString('en-US', { weekday: 'short' });
-        const high = Number.isFinite(day.highF) ? `${Math.round(day.highF)}°` : '—';
-        const low = Number.isFinite(day.lowF) ? `${Math.round(day.lowF)}°` : '—';
-        return `${label} ${high}/${low}`;
+        const high = Number.isFinite(day.highF) ? Math.round(day.highF) + '°' : '—';
+        const low = Number.isFinite(day.lowF) ? Math.round(day.lowF) + '°' : '—';
+        return label + ' ' + high + '/' + low;
     }).join('  ·  ');
 }
 
@@ -93,6 +157,7 @@ function mountKioskWeather() {
     const title = byId('kiosk-weather-pick');
     const description = byId('kiosk-weather-description');
     const cta = byId('kiosk-weather-customize');
+    const recommendations = byId('kiosk-weather-recommendations');
     const chip = byId('kiosk-weather-chip');
     const outlook = byId('kiosk-weather-outlook');
 
@@ -102,19 +167,63 @@ function mountKioskWeather() {
     let currentRequest = null;
 
     function renderSuggestion() {
-        const selection = pickWeatherDrink(items, lastWeather?.current);
-        chosenId = selection?.item.id ?? null;
+        const selections = pickWeatherDrinks(items, lastWeather && lastWeather.current, 3);
+        if (recommendations) {
+            recommendations.replaceChildren();
+            cta.hidden = true;
+            if (selections.length) {
+                title.textContent = selections.length + ' drinks picked for today';
+                description.textContent = selections[0].theme.detail + ' Choose one to customize.';
+                selections.forEach(({ item }) => {
+                    const card = document.createElement('article');
+                    card.className = 'kiosk-weather-drink';
+                    card.setAttribute('role', 'listitem');
+
+                    const name = document.createElement('h3');
+                    name.textContent = item.name;
+
+                    const details = document.createElement('p');
+                    const price = Number(item.price);
+                    const priceText = Number.isFinite(price) ? '$' + price.toFixed(2) : '';
+                    details.textContent = [item.category, priceText].filter(Boolean).join(' · ');
+
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'kiosk-weather-drink-customize';
+                    button.textContent = 'Customize ' + item.name;
+                    button.addEventListener('click', () => {
+                        document.dispatchEvent(new CustomEvent('kiosk:weather-customize', {
+                            detail: { itemId: item.id }
+                        }));
+                    });
+
+                    card.append(name, details, button);
+                    recommendations.append(card);
+                });
+            } else if (lastWeather) {
+                title.textContent = 'Browse our drinks';
+                description.textContent = 'Explore the menu and choose your favorite tea.';
+            } else {
+                title.textContent = 'Your next favorite tea';
+                description.textContent = 'Look up the weather to get personalized menu picks.';
+            }
+            return;
+        }
+
+        // Compatibility for older pages/tests that still contain one CTA button.
+        const selection = selections[0] || null;
+        chosenId = selection ? selection.item.id : null;
         cta.hidden = !selection;
         if (selection) {
             title.textContent = selection.item.name;
-            description.textContent = `${selection.theme.detail} ${selection.theme.label}.`;
-            cta.textContent = `Customize ${selection.item.name}`;
+            description.textContent = selection.theme.detail + ' ' + selection.theme.label + '.';
+            cta.textContent = 'Customize ' + selection.item.name;
         } else if (lastWeather) {
             title.textContent = 'Browse our drinks';
             description.textContent = 'Explore the menu and choose your favorite tea.';
         } else {
             title.textContent = 'Your next favorite tea';
-            description.textContent = 'Look up the weather to get a personalized menu pick.';
+            description.textContent = 'Look up the weather to get personalized menu picks.';
         }
     }
 
@@ -126,7 +235,7 @@ function mountKioskWeather() {
         status.textContent = 'Checking the weather…';
         chip.textContent = '🌤️';
         try {
-            const response = await fetch(`${WEATHER_URL}?${new URLSearchParams({ city })}`, {
+            const response = await fetch(WEATHER_URL + '?' + new URLSearchParams({ city }), {
                 signal: request.signal,
                 headers: { Accept: 'application/json' }
             });
@@ -143,21 +252,25 @@ function mountKioskWeather() {
             }
             lastWeather = data;
             const summary = formatForecast(data.forecast);
-            outlook.textContent = summary ? `Three-day outlook: ${summary}` : '';
+            outlook.textContent = summary ? 'Three-day outlook: ' + summary : '';
             outlook.hidden = !summary;
-            const location = data.location?.city || city;
+            const location = [data.location?.city, data.location?.country]
+                .filter(Boolean).join(', ') || city;
             chip.textContent = weatherIcon(data.current.weatherCode);
-            status.textContent = `${location}: ${Math.round(data.current.temperatureF)}°F · ${weatherCondition(data.current.weatherCode)}`;
+            status.textContent = location + ': ' + Math.round(data.current.temperatureF) +
+                '°F · ' + weatherCondition(data.current.weatherCode) +
+                (data.current.time ? ' · ' + data.current.time.replace('T', ' ') + ' local' : '');
             renderSuggestion();
         } catch (error) {
             if (error.name === 'AbortError') return;
-            // Weather is optional; menu browsing and checkout remain available.
             lastWeather = null;
             chosenId = null;
             outlook.textContent = '';
             outlook.hidden = true;
             chip.textContent = '🧋';
-            status.textContent = 'Weather is unavailable right now. You can still order normally.';
+            status.textContent = /multiple cities|city not found/i.test(error.message || '')
+                ? error.message
+                : 'Weather is unavailable right now. You can still order normally.';
             renderSuggestion();
         } finally {
             if (request === currentRequest) {
@@ -168,7 +281,7 @@ function mountKioskWeather() {
     }
 
     document.addEventListener('kiosk:menu-ready', event => {
-        items = Array.isArray(event.detail?.items) ? event.detail.items : [];
+        items = Array.isArray(event.detail && event.detail.items) ? event.detail.items : [];
         renderSuggestion();
     });
 
@@ -191,5 +304,13 @@ function mountKioskWeather() {
 
 if (typeof document !== 'undefined') mountKioskWeather();
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { weatherCondition, recommendationTheme, pickWeatherDrink, weatherIcon, formatForecast, mountKioskWeather };
+    module.exports = {
+        weatherCondition,
+        recommendationTheme,
+        pickWeatherDrink,
+        pickWeatherDrinks,
+        weatherIcon,
+        formatForecast,
+        mountKioskWeather
+    };
 }

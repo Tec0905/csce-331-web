@@ -7,6 +7,15 @@ const path = require('node:path');
 const handlers = {};
 const db = {
     calls: [],
+    async connect() {
+        return {
+            query: (sql, params = []) =>
+                /^(BEGIN|COMMIT|ROLLBACK)$/.test(sql.trim())
+                    ? Promise.resolve({ rows: [], rowCount: 0 })
+                    : this.query(sql, params),
+            release() {}
+        };
+    },
     async query(sql, params = []) {
         this.calls.push({ sql, params });
         if (/CREATE TABLE IF NOT EXISTS/.test(sql)) return { rows: [], rowCount: 0 };
@@ -38,6 +47,13 @@ Module._load = function (request, parent, isMain) {
         }};
     }
     if (request === '../db' && parent?.filename.endsWith(path.join('routes', 'kitchen.js'))) return db;
+    if (request === './inventory-usage' && parent?.filename.endsWith(path.join('routes', 'kitchen.js'))) {
+        return {
+            DEDUCT_WHEN: 'ready',
+            ensureTables: async () => {},
+            deductForOrder: async () => true
+        };
+    }
     return originalLoad.apply(this, arguments);
 };
 require('../routes/kitchen');
@@ -70,7 +86,7 @@ test('PATCH allows only valid next-stage changes', async () => {
         get() {return undefined;}
     }, res);
     assert.equal(res.code, 200);
-    assert.deepEqual(res.response, {id:42,status:'preparing'});
+    assert.deepEqual(res.response, {id:42,status:'preparing',inventoryUpdated:false});
     assert.ok(db.calls.some(c => /ON CONFLICT/.test(c.sql)));
 });
 
