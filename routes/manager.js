@@ -503,6 +503,8 @@ router.post('/inventory', handle(async (req, res) => {
     const category = readText(req.body?.category, 'Category', 40);
     const unit = req.body?.unit;
     const onHand = readQuantity(req.body?.onHand, 'Starting quantity');
+    const threshold = readQuantity(req.body?.threshold, 'Reorder threshold');
+    const thresholdColumn = await getThresholdColumn();
  
     if (!UNITS.includes(unit)) {
         throw new BadRequestError(`Unit must be one of: ${UNITS.join(', ')}.`);
@@ -512,15 +514,22 @@ router.post('/inventory', handle(async (req, res) => {
         throw new BadRequestError(`There is already an inventory item named "${name}".`);
     }
  
+    const inventoryValues = {
+        name,
+        category,
+        unit,
+        quantity_on_hand: onHand
+    };
+
+    // Store the manager-entered threshold when this schema has a supported column.
+    if (thresholdColumn) {
+        inventoryValues[thresholdColumn] = threshold;
+    }
+
     const id = await withTransaction(client => {
-        return insertRow(client, 'inventory', 'inventory_id', {
-            name,
-            category,
-            unit,
-            quantity_on_hand: onHand
-        });
+        return insertRow(client, 'inventory', 'inventory_id', inventoryValues);
     });
- 
+
     res.status(201).json({ id });
 }));
  
