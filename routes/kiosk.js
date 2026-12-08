@@ -2,6 +2,7 @@ const express = require('express');
 const pool = require('../db');
 const coupons = require('./coupons');
 const inventoryUsage = require('./inventory-usage');
+const { getCategories, displayCategory } = require('./menu-categories');
 
 const router = express.Router();
 
@@ -48,12 +49,6 @@ const EXTRA_SUGAR = 'Extra';
 
 const DEFAULT_CHOICES = { size: 'M', sugar: '100%', ice: 'regular' };
 
-// Water is free and can't be customized. It's the menu_items row named "water",
-// found by name so it works whether or not the manager has it switched on.
-// order_items needs a size, sugar, and ice, so water is always saved with these.
-const WATER_NAME = 'water';
-const WATER_CHOICES = { size: 'M', sugar: '0%', ice: 'regular' };
-
 // Thrown when the order itself is wrong, so the kiosk gets a 400 and not a 500.
 class InvalidOrderError extends Error {}
 
@@ -81,20 +76,6 @@ async function getActiveMenuItems(db) {
     );
 
     return result.rows;
-}
-
-// Returns the water row's id, or null if the menu has no water.
-async function getWaterItemId(db) {
-    const result = await db.query(
-        `SELECT menu_item_id AS water_id
-         FROM menu_items
-         WHERE LOWER(name) = $1
-         ORDER BY menu_item_id
-         LIMIT 1`,
-        [WATER_NAME]
-    );
-
-    return result.rows.length === 0 ? null : result.rows[0].water_id;
 }
 
 // Everything a customer would care about in a recipe: no ice, cups, or straws.
@@ -195,21 +176,8 @@ function validateOrder(body) {
 }
 
 // Prices come from the database, never from the browser, so they can't be faked.
-function priceOrder(lines, menuItems, toppings, recipeLines, waterId = null) {
+function priceOrder(lines, menuItems, toppings, recipeLines) {
     return lines.map(line => {
-        // Whatever the browser sent, water is free, plain, and has no toppings.
-        if (waterId !== null && line.menuItemId === waterId) {
-            return {
-                ...line,
-                ...WATER_CHOICES,
-                toppingIds: [],
-                extraToppings: [],
-                unitPriceCents: 0,
-                sugarLevel: WATER_CHOICES.sugar,
-                extraSugar: false
-            };
-        }
-
         const menuItem = menuItems.find(item => {
             return item.menu_item_id === line.menuItemId;
         });
@@ -371,18 +339,15 @@ async function saveOrder(pricedLines, couponCode, paymentMethod) {
 
 // The full menu as the kiosk sees it. The chat assistant uses it too.
 async function getKioskMenu(db) {
-    const [menuItems, recipeLines, toppings, popularIds, waterId] = await Promise.all([
+    const [menuItems, recipeLines, toppings, popularIds, categories] = await Promise.all([
         getActiveMenuItems(db),
         getRecipeLines(db),
         getToppings(db),
         getPopularItemIds(db),
-        getWaterItemId(db)
+        getCategories(db)
     ]);
 
-    // Water gets its own card, so it's left out of the customizable drinks.
-    const drinks = menuItems.filter(item => item.menu_item_id !== waterId);
-
-    const items = drinks.map(item => {
+    const items = menuItems.map(item => {
         const recipe = recipeLines.filter(line => {
             return line.menu_item_id === item.menu_item_id;
         });
@@ -390,7 +355,7 @@ async function getKioskMenu(db) {
         return {
             id: item.menu_item_id,
             name: item.name,
-            category: item.category,
+            category: displayCategory(item.category, categories),
             price: Number(item.base_price),
             popular: popularIds.has(item.menu_item_id),
             ingredients: recipe.map(line => {
@@ -403,10 +368,9 @@ async function getKioskMenu(db) {
     });
 
     return {
+        // Every category in the database, in order, even ones with no drinks yet.
+        categories,
         items,
-        water: waterId === null
-            ? null
-            : { id: waterId, name: 'Water', price: 0, choices: WATER_CHOICES },
         toppings: toppings.map(({ id, name }) => ({
             id,
             name,
@@ -434,16 +398,14 @@ router.post('/orders', async (req, res) => {
     try {
         validateOrder(req.body);
 
-        const [menuItems, toppings, recipeLines, waterId] = await Promise.all([
+        const [menuItems, toppings, recipeLines] = await Promise.all([
             getActiveMenuItems(pool),
             getToppings(pool),
-            getRecipeLines(pool),
-            getWaterItemId(pool)
+            getRecipeLines(pool)
         ]);
 
-        const pricedLines = priceOrder(
-            req.body.items, menuItems, toppings, recipeLines, waterId
-        );
+        const pricedLines =
+            priceOrder(req.body.items, menuItems, toppings, recipeLines);
         const { orderId, totals } =
             await saveOrder(
                 pricedLines,

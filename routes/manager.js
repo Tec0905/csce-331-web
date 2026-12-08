@@ -1,6 +1,7 @@
 const express = require('express');
 const pool = require('../db');
 const inventoryUsage = require('./inventory-usage');
+const { getCategories, displayCategory } = require('./menu-categories');
 const { USED_FILTER, sugarFactorSql } = inventoryUsage;
  
 const router = express.Router();
@@ -94,26 +95,7 @@ function readQuantity(value, label) {
     return quantity;
 }
  
-// The allowed menu categories, read from the menu_category enum in the database.
-// If an all-lowercase value has a differently-capitalized twin (for example
-// "seasonal" next to "Seasonal"), the lowercase one is hidden.
-async function getCategories(db) {
-    const result = await db.query(
-        `SELECT unnest(enum_range(NULL::menu_category))::text AS category`
-    );
-
-    const all = result.rows.map(row => row.category);
-
-    return all.filter(value => {
-        const isLowercase = value === value.toLowerCase();
-        const hasTwin = all.some(other => {
-            return other !== value && other.toLowerCase() === value.toLowerCase();
-        });
-
-        return !(isLowercase && hasTwin);
-    });
-}
-
+// The allowed menu categories come from the menu_category enum (see menu-categories.js).
 // Accepts any capitalization and returns the exact enum value.
 async function readCategory(db, value) {
     const text = readText(value, 'Category', 40);
@@ -343,7 +325,7 @@ router.get('/menu', handle(async (req, res) => {
         items: items.rows.map(item => ({
             id: item.menu_item_id,
             name: item.name,
-            category: item.category,
+            category: displayCategory(item.category, categories),
             price: Number(item.base_price),
             isActive: item.is_active,
             recipe: recipeLines.rows
