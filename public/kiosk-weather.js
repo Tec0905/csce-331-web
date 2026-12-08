@@ -22,7 +22,7 @@ function recommendationTheme(current) {
     const code = current.weatherCode;
     // Cold temperatures must take priority over rain, and a hot rainy day
     // should still get refreshing drinks rather than cold-weather picks.
-    if (temp <= 55) return {
+    if (temp <= 45) return {
         kind: 'cold',
         names: [
             /\bhot\b/i, /\bchai\b/i, /\bginger\b/i, /\bhot\s*chocolate\b/i,
@@ -32,8 +32,8 @@ function recommendationTheme(current) {
             /\bmilk\s*tea\b/i
         ],
         category: /tea|matcha|coffee|cocoa|chocolate/i,
-        label: 'Cozy tea picks for cold weather',
-        detail: 'It is chilly out! Try one of these comforting teas. Ask staff if hot preparation is available.'
+        label: 'Hot drink picks for cold weather',
+        detail: 'It is 45?F or colder. A hot tea can warm you up! Ask staff if hot preparation is available.'
     };
     if (temp >= 80) return {
         kind: 'hot',
@@ -254,7 +254,7 @@ function mountKioskWeather() {
             const summary = formatForecast(data.forecast);
             outlook.textContent = summary ? 'Three-day outlook: ' + summary : '';
             outlook.hidden = !summary;
-            const location = [data.location?.city, data.location?.region, data.location?.country]
+            const location = [data.location?.city, data.location?.country]
                 .filter(Boolean).join(', ') || city;
             chip.textContent = weatherIcon(data.current.weatherCode);
             status.textContent = location + ': ' + Math.round(data.current.temperatureF) +
