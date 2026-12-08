@@ -33,7 +33,7 @@ function recommendationTheme(current) {
         ],
         category: /tea|matcha|coffee|cocoa|chocolate/i,
         label: 'Hot drink picks for cold weather',
-        detail: 'It is 45?F or colder. A hot tea can warm you up! Ask staff if hot preparation is available.'
+        detail: 'It is 45 degrees Fahrenheit or colder. A hot tea can warm you up! Ask staff if hot preparation is available.'
     };
     if (temp >= 80) return {
         kind: 'hot',
